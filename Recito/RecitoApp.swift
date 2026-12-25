@@ -29,6 +29,7 @@ struct RecitoApp: App {
         _heard = StateObject(wrappedValue: AppEnvironment.heardTalkStore(for: config))
         readerDependencies = deps
         self.config = config
+        ListeningActivityController.shared.removeLeftovers()
         if config.disableAnimations {
             UIView.setAnimationsEnabled(false)
         }

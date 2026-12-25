@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		AFFE9A0B2FF0000000B29260 /* RecitoWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AFFE9A012FF0000000B29260 /* RecitoWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		AFFE8F1C2FD52804009B2926 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -21,12 +25,36 @@
 			remoteGlobalIDString = AFFE8F0D2FD52802009B2926;
 			remoteInfo = Recito;
 		};
+		AFFE9A092FF0000000B29260 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AFFE8F062FD52802009B2926 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AFFE9A072FF0000000B29260;
+			remoteInfo = RecitoWidgets;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AFFE9A0A2FF0000000B29260 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AFFE9A0B2FF0000000B29260 /* RecitoWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		AFFE8F0E2FD52802009B2926 /* Recito.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Recito.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AFFE8F1B2FD52804009B2926 /* RecitoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RecitoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AFFE8F252FD52804009B2926 /* RecitoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RecitoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AFFE9A012FF0000000B29260 /* RecitoWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RecitoWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		AFFE9A0F2FF0000000B29260 /* Recito-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Recito-Info.plist"; sourceTree = "<group>"; };
+		AFFE9A102FF0000000B29260 /* RecitoWidgets-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "RecitoWidgets-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -43,6 +71,16 @@
 		AFFE8F282FD52804009B2926 /* RecitoUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = RecitoUITests;
+			sourceTree = "<group>";
+		};
+		AFFE9A022FF0000000B29260 /* RecitoWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = RecitoWidgets;
+			sourceTree = "<group>";
+		};
+		AFFE9A032FF0000000B29260 /* RecitoShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = RecitoShared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -69,6 +107,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AFFE9A052FF0000000B29260 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -77,6 +122,10 @@
 			children = (
 				AFFE8F102FD52802009B2926 /* Recito */,
 				AFFE8F1E2FD52804009B2926 /* RecitoTests */,
+				AFFE9A032FF0000000B29260 /* RecitoShared */,
+				AFFE9A022FF0000000B29260 /* RecitoWidgets */,
+				AFFE9A0F2FF0000000B29260 /* Recito-Info.plist */,
+				AFFE9A102FF0000000B29260 /* RecitoWidgets-Info.plist */,
 				AFFE8F282FD52804009B2926 /* RecitoUITests */,
 				AFFE8F0F2FD52802009B2926 /* Products */,
 			);
@@ -88,6 +137,7 @@
 				AFFE8F0E2FD52802009B2926 /* Recito.app */,
 				AFFE8F1B2FD52804009B2926 /* RecitoTests.xctest */,
 				AFFE8F252FD52804009B2926 /* RecitoUITests.xctest */,
+				AFFE9A012FF0000000B29260 /* RecitoWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -102,13 +152,16 @@
 				AFFE8F0A2FD52802009B2926 /* Sources */,
 				AFFE8F0B2FD52802009B2926 /* Frameworks */,
 				AFFE8F0C2FD52802009B2926 /* Resources */,
+				AFFE9A0A2FF0000000B29260 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AFFE9A082FF0000000B29260 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				AFFE8F102FD52802009B2926 /* Recito */,
+				AFFE9A032FF0000000B29260 /* RecitoShared */,
 			);
 			name = Recito;
 			packageProductDependencies = (
@@ -163,6 +216,29 @@
 			productReference = AFFE8F252FD52804009B2926 /* RecitoUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		AFFE9A072FF0000000B29260 /* RecitoWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AFFE9A0C2FF0000000B29260 /* Build configuration list for PBXNativeTarget "RecitoWidgets" */;
+			buildPhases = (
+				AFFE9A042FF0000000B29260 /* Sources */,
+				AFFE9A052FF0000000B29260 /* Frameworks */,
+				AFFE9A062FF0000000B29260 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				AFFE9A022FF0000000B29260 /* RecitoWidgets */,
+				AFFE9A032FF0000000B29260 /* RecitoShared */,
+			);
+			name = RecitoWidgets;
+			packageProductDependencies = (
+			);
+			productName = RecitoWidgets;
+			productReference = AFFE9A012FF0000000B29260 /* RecitoWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -184,6 +260,9 @@
 						CreatedOnToolsVersion = 26.5;
 						TestTargetID = AFFE8F0D2FD52802009B2926;
 					};
+					AFFE9A072FF0000000B29260 = {
+						CreatedOnToolsVersion = 27.3;
+					};
 				};
 			};
 			buildConfigurationList = AFFE8F092FD52802009B2926 /* Build configuration list for PBXProject "Recito" */;
@@ -203,6 +282,7 @@
 				AFFE8F0D2FD52802009B2926 /* Recito */,
 				AFFE8F1A2FD52804009B2926 /* RecitoTests */,
 				AFFE8F242FD52804009B2926 /* RecitoUITests */,
+				AFFE9A072FF0000000B29260 /* RecitoWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -223,6 +303,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		AFFE8F232FD52804009B2926 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AFFE9A062FF0000000B29260 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -253,6 +340,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AFFE9A042FF0000000B29260 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -265,6 +359,11 @@
 			isa = PBXTargetDependency;
 			target = AFFE8F0D2FD52802009B2926 /* Recito */;
 			targetProxy = AFFE8F262FD52804009B2926 /* PBXContainerItemProxy */;
+		};
+		AFFE9A082FF0000000B29260 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AFFE9A072FF0000000B29260 /* RecitoWidgets */;
+			targetProxy = AFFE9A092FF0000000B29260 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -400,8 +499,10 @@
 				DEVELOPMENT_TEAM = XH3PSRWH49;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Recito-Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Recito listens so it can follow along with your script, or show scriptures as a speaker mentions them. Audio is processed on your device only.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Recito uses on-device speech recognition to track where you are in your talk and to notice scriptures a speaker mentions. Nothing is sent off your device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -435,8 +536,10 @@
 				DEVELOPMENT_TEAM = XH3PSRWH49;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Recito-Info.plist";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Recito listens so it can follow along with your script, or show scriptures as a speaker mentions them. Audio is processed on your device only.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Recito uses on-device speech recognition to track where you are in your talk and to notice scriptures a speaker mentions. Nothing is sent off your device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -546,6 +649,64 @@
 			};
 			name = Release;
 		};
+		AFFE9A0D2FF0000000B29260 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XH3PSRWH49;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "RecitoWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Recito;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moisesvargas.Recito.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		AFFE9A0E2FF0000000B29260 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = XH3PSRWH49;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "RecitoWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Recito;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.moisesvargas.Recito.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -581,6 +742,15 @@
 			buildConfigurations = (
 				AFFE8F362FD52804009B2926 /* Debug */,
 				AFFE8F372FD52804009B2926 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AFFE9A0C2FF0000000B29260 /* Build configuration list for PBXNativeTarget "RecitoWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AFFE9A0D2FF0000000B29260 /* Debug */,
+				AFFE9A0E2FF0000000B29260 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

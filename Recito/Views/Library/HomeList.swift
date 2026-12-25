@@ -37,15 +37,27 @@ struct HomeList: View {
                     isRegular: horizontalSizeClass == .regular,
                     divisions: snapshot.divisions
                 )
-                ScrollView {
-                    VStack(spacing: Spacing.xl) {
-                        // While searching, results are all that matters.
-                        if model.query.isEmpty { doors(columns) }
-                        recent(columns)
+                // Standing half folded: doors on the upright half, list below
+                // the hinge. While searching, results are all that matters.
+                let halves = model.query.isEmpty
+                    ? TabletopSplit.compute(size: proxy.size, activeDivisions: snapshot.activeDivisions) : nil
+                if let halves {
+                    ZStack(alignment: .topLeading) {
+                        doors(columns)
+                            .padding(.horizontal, LibraryGridPlan.sidePadding)
+                            .padding(.vertical, Spacing.md)
+                            .placed(in: halves.top)
+                        ScrollView { recent(columns).modifier(HomeInsets()) }
+                            .placed(in: halves.bottom)
                     }
-                    .padding(.horizontal, LibraryGridPlan.sidePadding)
-                    .padding(.top, Spacing.xs)
-                    .padding(.bottom, Spacing.xxl)
+                } else {
+                    ScrollView {
+                        VStack(spacing: Spacing.xl) {
+                            if model.query.isEmpty { doors(columns) }
+                            recent(columns)
+                        }
+                        .modifier(HomeInsets())
+                    }
                 }
             }
         }
@@ -160,6 +172,15 @@ struct HomeList: View {
         if Calendar.current.isDateInToday(date) { return "Today" }
         if Calendar.current.isDateInYesterday(date) { return "Yesterday" }
         return date.formatted(.dateTime.month(.abbreviated).day())
+    }
+}
+
+private struct HomeInsets: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, LibraryGridPlan.sidePadding)
+            .padding(.top, Spacing.xs)
+            .padding(.bottom, Spacing.xxl)
     }
 }
 

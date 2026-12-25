@@ -52,4 +52,38 @@ struct ListeningLayoutPlanTests {
         #expect(p.verse?.maxX == 440)
         #expect(p.list.minX == 460)
     }
+
+    @Test func foldedLikeABookKeepsEverythingOffTheHinge() {
+        let fold = CGRect(x: 440, y: 0, width: 20, height: 650)
+        for verse in [true, false] {
+            let p = plan(900, 650, folds: [fold], active: [fold], verse: verse)
+            #expect(p.verse?.maxX == 440 && p.list.minX == 460)
+        }
+        #expect(plan(900, 650, folds: [fold], verse: false).verse == nil, "opened flat uses the whole screen")
+    }
+}
+
+struct TwoPanePlanTests {
+    private func plan(_ w: CGFloat, _ h: CGFloat, folds: [CGRect] = [], active: [CGRect] = []) -> TwoPanePlan? {
+        .resolve(size: CGSize(width: w, height: h), divisions: folds, activeDivisions: active)
+    }
+
+    @Test func oneColumnWhenNarrowOrUpright() {
+        #expect(plan(402, 760) == nil)
+        #expect(plan(660, 900) == nil)
+    }
+
+    @Test func sideBySideSplitsOnTheFold() {
+        let fold = CGRect(x: 440, y: 0, width: 20, height: 650)
+        #expect(plan(900, 650, folds: [fold])?.first.maxX == 440)
+        #expect(plan(900, 650, folds: [fold])?.second.minX == 460)
+        #expect(plan(760, 330)?.second.minX == 380, "landscape phone")
+    }
+
+    @Test func standingFoldedUsesBothHalves() {
+        let hinge = CGRect(x: 0, y: 340, width: 600, height: 20)
+        #expect(plan(600, 700, folds: [hinge], active: [hinge])?.first.maxY == 340)
+        #expect(plan(600, 700, folds: [hinge], active: [hinge])?.second.minY == 360)
+        #expect(plan(600, 700, folds: [hinge]) == nil)
+    }
 }

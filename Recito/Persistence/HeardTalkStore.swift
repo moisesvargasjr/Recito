@@ -29,7 +29,7 @@ final class HeardTalkStore: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-            talks = files.filter { $0.pathExtension == "json" }.compactMap(Self.load).sorted { $0.startedAt > $1.startedAt }
+            talks = files.filter { $0.pathExtension == "json" }.compactMap { Self.load($0) }.sorted { $0.startedAt > $1.startedAt }
         } catch {
             Self.log.error("Could not read heard talks: \(error.localizedDescription, privacy: .public)")
         }

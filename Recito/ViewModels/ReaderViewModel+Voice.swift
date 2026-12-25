@@ -42,6 +42,7 @@ extension ReaderViewModel {
         anchorVoice(atSection: currentIndex)
         startClock()                      // keep pacing running + drive the glide
         voiceFollowActive = true
+        voiceLocale = localeIdentifier
         observeThermalState()
         recognizedText = ""
         voiceStatus = "Starting…"
@@ -91,6 +92,22 @@ extension ReaderViewModel {
             NotificationCenter.default.removeObserver(thermalObserver)
             self.thermalObserver = nil
         }
+    }
+
+    /// Leaving the app: only Listening mode may use the microphone from the
+    /// background. The pacing clock keeps running, since the talk does.
+    func suspendVoice() {
+        guard voiceFollowActive else { return }
+        stopVoiceFollow()
+        resumesVoice = true
+    }
+
+    /// Back in the app: follow again from where the reader is.
+    func resumeVoiceAfterReturn() async {
+        guard resumesVoice else { return }
+        resumesVoice = false
+        guard let voiceLocale, !isPlaying else { return }
+        await startVoiceFollow(localeIdentifier: voiceLocale)
     }
 
     /// Pause voice-follow: stop listening and hold the pacing clock, so the

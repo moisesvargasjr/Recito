@@ -27,25 +27,22 @@ struct HeardTalkView: View {
     }
 
     private func content(_ talk: HeardTalk) -> some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: Spacing.xl) {
-                VStack(alignment: .leading, spacing: Spacing.xs) {
-                    Text(talk.title)
-                        .font(.title.bold())
-                        .foregroundStyle(Theme.ink)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier(AXID.Heard.title)
-                    Text(subtitle(talk))
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.ink2)
+        FoldSizeReader { size, fold in
+            let hasNotes = !talk.moments.isEmpty || !talk.verses.isEmpty
+            let plan = hasNotes && !talk.transcript.isEmpty
+                ? TwoPanePlan.resolve(size: size, divisions: fold.divisions, activeDivisions: fold.activeDivisions)
+                : nil
+            if let plan {
+                ZStack(alignment: .topLeading) {
+                    column { notes(talk) }.placed(in: plan.first)
+                    column { transcript(talk.transcript) }.placed(in: plan.second)
                 }
-                if !talk.moments.isEmpty { section("Marks") { ForEach(talk.moments, content: momentRow) } }
-                if !talk.verses.isEmpty { section("Verses") { verseGrid(talk.verses) } }
-                if !talk.transcript.isEmpty { transcript(talk.transcript) }
+            } else {
+                column {
+                    notes(talk)
+                    if !talk.transcript.isEmpty { transcript(talk.transcript) }
+                }
             }
-            .padding(Spacing.lg)
-            .frame(maxWidth: LayoutMetrics.maxColumn)
-            .frame(maxWidth: .infinity)
         }
         .background(Theme.bg.ignoresSafeArea())
         .accessibilityIdentifier(AXID.Heard.root)
@@ -81,6 +78,31 @@ struct HeardTalkView: View {
         } message: {
             Text("Its verses, marks and transcript will be gone for good.")
         }
+    }
+
+    private func column<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: Spacing.xl, content: content)
+                .padding(Spacing.lg)
+                .frame(maxWidth: LayoutMetrics.maxColumn)
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private func notes(_ talk: HeardTalk) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.xs) {
+            Text(talk.title)
+                .font(.title.bold())
+                .foregroundStyle(Theme.ink)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(AXID.Heard.title)
+            Text(subtitle(talk))
+                .font(.subheadline)
+                .foregroundStyle(Theme.ink2)
+        }
+        if !talk.moments.isEmpty { section("Marks") { ForEach(talk.moments, content: momentRow) } }
+        if !talk.verses.isEmpty { section("Verses") { verseGrid(talk.verses) } }
     }
 
     private func subtitle(_ talk: HeardTalk) -> String {

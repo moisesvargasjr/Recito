@@ -13,7 +13,6 @@ struct ListeningView: View {
     @StateObject private var model: ListeningViewModel
     @EnvironmentObject private var bible: BibleLibrary
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
     @State private var showsBibleSetup = false
     @State private var editing: HeardTalk.Moment?
     /// Called with the saved talk, if there was anything to save.
@@ -51,28 +50,41 @@ struct ListeningView: View {
             guard raw == AVAudioSession.InterruptionType.began.rawValue else { return }
             model.interrupted()
         }
-        .onChange(of: scenePhase) { phase in
-            // No background audio yet, so iOS would cut the microphone silently.
-            if phase == .background { model.interrupted() }
+        .onAppear {
+            if #available(iOS 17.0, *) { MarkMomentIntent.onMark = { [model] in model.mark() } }
         }
-        .onDisappear { model.stop() }
+        .onDisappear {
+            if #available(iOS 17.0, *) { MarkMomentIntent.onMark = nil }
+            model.close()
+        }
     }
 
     private func panes(_ plan: ListeningLayoutPlan) -> some View {
         ZStack(alignment: .topLeading) {
-            if let frame = plan.verse, let verse = model.selected {
-                PassagePane(verse: verse, showsHeader: plan.showsVerseHeader, onClose: model.closeVerse)
-                    .placed(in: frame)
-                    .transition(.opacity)
+            if let frame = plan.verse {
+                Group {
+                    if let verse = model.selected {
+                        PassagePane(verse: verse, showsHeader: plan.showsVerseHeader, onClose: model.closeVerse)
+                    } else {
+                        ListeningStatusView(isActive: model.isActive, onBibleSetup: setupAction)
+                    }
+                }
+                .placed(in: frame)
+                .transition(.opacity)
             }
             ListeningPanel(
                 model: model,
-                onBibleSetup: bible.isInstalled ? nil : { showsBibleSetup = true },
+                showsStatus: plan.verse == nil,
+                onBibleSetup: setupAction,
                 onEdit: { editing = $0 }
             )
                 .placed(in: plan.list)
         }
         .animation(.easeInOut(duration: 0.25), value: plan)
+    }
+
+    private var setupAction: (() -> Void)? {
+        bible.isInstalled ? nil : { showsBibleSetup = true }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -111,37 +123,25 @@ struct ListeningView: View {
     }
 }
 
-/// What was heard, with the Listen or Mark button under it.
-private struct ListeningPanel: View {
-    @ObservedObject var model: ListeningViewModel
+/// What the app is doing before there's a verse to show.
+private struct ListeningStatusView: View {
+    let isActive: Bool
     /// Nil once the Bible text is on this device.
     let onBibleSetup: (() -> Void)?
-    let onEdit: (HeardTalk.Moment) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            if model.verses.isEmpty && model.moments.isEmpty {
-                emptyState
-            } else {
-                list
-            }
-            controls
-        }
-    }
-
-    private var emptyState: some View {
         VStack(spacing: Spacing.sm) {
-            Image(systemName: model.isActive ? "waveform" : "ear")
+            Image(systemName: isActive ? "waveform" : "ear")
                 .font(.largeTitle)
-                .foregroundStyle(model.isActive ? Theme.accent : Theme.ink3)
+                .foregroundStyle(isActive ? Theme.accent : Theme.ink3)
                 .accessibilityHidden(true)
-            Text(model.isActive ? "Listening for scriptures" : "Ready to listen")
+            Text(isActive ? "Listening for scriptures" : "Ready to listen")
                 .font(.title2.bold())
                 .foregroundStyle(Theme.ink)
             Text("When the speaker mentions a verse in Spanish, it opens here.")
                 .font(.body)
                 .foregroundStyle(Theme.ink2)
-            if let onBibleSetup, !model.isActive { setupHint(onBibleSetup) }
+            if let onBibleSetup, !isActive { setupHint(onBibleSetup) }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 420)
@@ -178,6 +178,28 @@ private struct ListeningPanel: View {
         .buttonStyle(.plain)
         .padding(.top, Spacing.lg)
         .accessibilityIdentifier(AXID.Bible.setupHint)
+    }
+}
+
+/// What was heard, with the Listen or Mark button under it.
+private struct ListeningPanel: View {
+    @ObservedObject var model: ListeningViewModel
+    /// False when the status has the other half of a folded phone.
+    let showsStatus: Bool
+    let onBibleSetup: (() -> Void)?
+    let onEdit: (HeardTalk.Moment) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !model.verses.isEmpty || !model.moments.isEmpty {
+                list
+            } else if showsStatus {
+                ListeningStatusView(isActive: model.isActive, onBibleSetup: onBibleSetup)
+            } else {
+                Spacer()
+            }
+            controls
+        }
     }
 
     private var list: some View {
@@ -336,28 +358,5 @@ private struct ListeningPanel: View {
         .frame(maxWidth: 520)
         .disabled(model.phase == .starting)
         .opacity(model.phase == .starting ? 0.5 : 1)
-    }
-}
-
-/// Window size plus fold regions, in the content's own space.
-private struct FoldSizeReader<Content: View>: View {
-    @ViewBuilder let content: (CGSize, FoldSnapshot) -> Content
-
-    var body: some View {
-        GeometryReader { proxy in
-            if #available(iOS 27.1, *) {
-                content(proxy.size, proxy.foldSnapshot)
-            } else {
-                content(proxy.size, .empty)
-            }
-        }
-    }
-}
-
-private extension View {
-    func placed(in rect: CGRect) -> some View {
-        frame(width: rect.width, height: rect.height)
-            .clipped()
-            .offset(x: rect.minX, y: rect.minY)
     }
 }

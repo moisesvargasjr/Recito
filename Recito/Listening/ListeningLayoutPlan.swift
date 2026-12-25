@@ -9,7 +9,8 @@
 import CoreGraphics
 
 nonisolated struct ListeningLayoutPlan: Equatable {
-    /// Nil when no verse is open and the list can use the whole window.
+    /// Nil when no verse is open and the list can use the whole window. While
+    /// half folded it's always set, so nothing sits on the hinge.
     let verse: CGRect?
     let list: CGRect
 
@@ -30,10 +31,11 @@ nonisolated struct ListeningLayoutPlan: Equatable {
         if let halves = TabletopSplit.compute(size: size, activeDivisions: activeDivisions) {
             return ListeningLayoutPlan(verse: showsVerse ? halves.top : nil, list: halves.bottom)
         }
-        guard showsVerse else {
+        let isBook = activeDivisions.contains { $0.height > $0.width }
+        guard showsVerse || isBook else {
             return ListeningLayoutPlan(verse: nil, list: CGRect(origin: .zero, size: size))
         }
-        if size.width >= sideBySideMinWidth, size.width > size.height {
+        if isBook || (size.width >= sideBySideMinWidth && size.width > size.height) {
             // Split on a vertical fold when there is one near the middle.
             let fold = divisions.first {
                 $0.height > $0.width && $0.minX > size.width * 0.3 && $0.maxX < size.width * 0.7

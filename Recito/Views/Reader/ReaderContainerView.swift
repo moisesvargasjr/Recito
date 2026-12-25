@@ -59,7 +59,9 @@ struct ReaderContainerView: View {
         .onChange(of: scenePhase) { phase in
             switch phase {
             case .background: vm.sceneEnteredBackground()
-            case .active: vm.returnedFromExternalScripture()
+            case .active:
+                vm.returnedFromExternalScripture()
+                Task { await vm.resumeVoiceAfterReturn() }
             default: break
             }
         }

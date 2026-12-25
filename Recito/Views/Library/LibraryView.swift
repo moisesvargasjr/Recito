@@ -115,6 +115,7 @@ private struct LibraryPresentations: ViewModifier {
     @EnvironmentObject private var store: TalkStore
     @EnvironmentObject private var heard: HeardTalkStore
     @EnvironmentObject private var settings: DisplaySettings
+    @EnvironmentObject private var bible: BibleLibrary
     @ObservedObject var vault: VaultViewModel
     @Binding var showImport: Bool
     @Binding var showSettings: Bool
@@ -154,7 +155,8 @@ private struct LibraryPresentations: ViewModifier {
             .fullScreenCover(isPresented: $showListening) {
                 ListeningView(
                     model: ListeningViewModel(
-                        sourceFactory: readerDependencies.speechSourceFactory, save: heard.save
+                        sourceFactory: readerDependencies.speechSourceFactory, save: heard.save,
+                        onStatus: { [bible] in ListeningActivityController.shared.show($0, bible: bible) }
                     ),
                     onFinish: { openedHeard = $0 }
                 )

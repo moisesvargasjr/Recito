@@ -37,6 +37,9 @@ final class ListeningViewModel: ObservableObject {
     private let linker: ScriptureLinker
     private let now: () -> Date
     private let save: (HeardTalk) -> Void
+    /// Told what to show outside the app; nil once the talk is closed.
+    private let onStatus: (ListeningStatus?) -> Void
+    private var lastStatus: ListeningStatus?
 
     private let talkID = UUID()
     private var tracker = LiveReferenceTracker()
@@ -57,13 +60,15 @@ final class ListeningViewModel: ObservableObject {
         scheduler: ReaderScheduler = MainQueueScheduler(),
         linker: ScriptureLinker = JWLibraryLinker(),
         now: @escaping () -> Date = Date.init,
-        save: @escaping (HeardTalk) -> Void = { _ in }
+        save: @escaping (HeardTalk) -> Void = { _ in },
+        onStatus: @escaping (ListeningStatus?) -> Void = { _ in }
     ) {
         self.sourceFactory = sourceFactory
         self.scheduler = scheduler
         self.linker = linker
         self.now = now
         self.save = save
+        self.onStatus = onStatus
     }
 
     var selected: HeardVerse? { verses.first { $0.id == selectedID } }
@@ -132,6 +137,7 @@ final class ListeningViewModel: ObservableObject {
             if startedAt == nil { startedAt = now() }
             phase = .listening
             notice = nil
+            reportStatus()
         } catch {
             guard current == session else { return }
             fail("Couldn't start listening: \(error.localizedDescription)")
@@ -146,6 +152,27 @@ final class ListeningViewModel: ObservableObject {
         refresh()
         phase = .stopped
         saveRecord()
+        reportStatus()
+    }
+
+    /// The screen is going away.
+    func close() {
+        stop()
+        guard lastStatus != nil else { return }
+        lastStatus = nil
+        onStatus(nil)
+    }
+
+    private func reportStatus() {
+        // The Live Activity can only start once listening really has.
+        guard let startedAt, phase == .listening || phase == .stopped else { return }
+        let status = ListeningStatus(
+            isListening: phase == .listening, startedAt: startedAt, verse: selected ?? verses.last,
+            markCount: moments.count
+        )
+        guard status != lastStatus else { return }
+        lastStatus = status
+        onStatus(status)
     }
 
     /// A phone call or Siri took the microphone.
@@ -179,6 +206,7 @@ final class ListeningViewModel: ObservableObject {
         let moment = HeardTalk.Moment(id: UUID(), time: elapsed, quote: lastWords(Self.quoteWords), note: "")
         moments.append(moment)
         saveRecord()
+        reportStatus()
         quoteTimers[moment.id] = scheduler.schedule(after: Self.quoteDelay) { [weak self] in
             guard let self, let index = self.moments.firstIndex(where: { $0.id == moment.id }) else { return }
             self.moments[index].quote = self.lastWords(Self.quoteWords)
@@ -197,7 +225,10 @@ final class ListeningViewModel: ObservableObject {
     // MARK: - Verses
 
     /// Tapping a verse opens it; tapping the open one closes it.
-    func toggle(_ id: String) { selectedID = selectedID == id ? nil : id }
+    func toggle(_ id: String) {
+        selectedID = selectedID == id ? nil : id
+        reportStatus()
+    }
 
     /// Close the open verse; the next one heard opens again.
     func closeVerse() { selectedID = nil }
@@ -256,5 +287,6 @@ final class ListeningViewModel: ObservableObject {
             // The recognizer took back the verse that was open.
             selectedID = cards.last?.id
         }
+        reportStatus()
     }
 }

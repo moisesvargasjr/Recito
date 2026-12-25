@@ -96,6 +96,9 @@ final class ReaderViewModel: ObservableObject {
     var thermalObserver: NSObjectProtocol?
     /// True across the permission prompt, so a second tap can't start voice twice.
     var isStartingVoice = false
+    /// Voice-follow was on when the app went to the background.
+    var resumesVoice = false
+    var voiceLocale: String?
 
     /// Diagnostics for the voice-follow freeze investigation. `os.Logger` is
     /// visible in Console.app / device logs even in TestFlight (release) builds,
