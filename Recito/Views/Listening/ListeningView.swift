@@ -308,12 +308,17 @@ private struct ListeningPanel: View {
                 model.mark()
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             } label: {
-                Label("Mark This Moment", systemImage: "bookmark")
+                ViewThatFits(in: .horizontal) {
+                    Label("Mark This Moment", systemImage: "bookmark").fixedSize()
+                    Label("Mark", systemImage: "bookmark").fixedSize()
+                }
                     .font(.headline)
+                    .padding(.horizontal, Spacing.lg)
                     .foregroundStyle(Theme.bg)
                     .frame(maxWidth: .infinity, minHeight: 64)
                     .background(Theme.ink, in: RoundedRectangle(cornerRadius: Radius.card))
             }
+            .accessibilityLabel("Mark This Moment")
             .accessibilityIdentifier(AXID.Listening.mark)
             Button {
                 if let moment = model.mark() { onEdit(moment) }
