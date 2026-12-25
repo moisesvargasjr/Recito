@@ -14,10 +14,11 @@ import SwiftUI
 struct LibraryToolbarModifier: ViewModifier {
     @Binding var showsHidden: Bool
     let onImport: () -> Void
+    let onListen: () -> Void
     let onTextDisplay: () -> Void
 
     func body(content: Content) -> some View {
-        let buttons = LibraryToolbarButtons(showsHidden: $showsHidden, onImport: onImport, onTextDisplay: onTextDisplay)
+        let buttons = LibraryToolbarButtons(showsHidden: $showsHidden, onImport: onImport, onListen: onListen, onTextDisplay: onTextDisplay)
         if #available(iOS 27.0, *) {
             content.toolbar { PrioritizedLibraryToolbar(buttons: buttons) }
         } else {
@@ -30,9 +31,10 @@ extension View {
     func libraryToolbar(
         showsHidden: Binding<Bool>,
         onImport: @escaping () -> Void,
+        onListen: @escaping () -> Void,
         onTextDisplay: @escaping () -> Void
     ) -> some View {
-        modifier(LibraryToolbarModifier(showsHidden: showsHidden, onImport: onImport, onTextDisplay: onTextDisplay))
+        modifier(LibraryToolbarModifier(showsHidden: showsHidden, onImport: onImport, onListen: onListen, onTextDisplay: onTextDisplay))
     }
 }
 
@@ -40,6 +42,7 @@ extension View {
 struct LibraryToolbarButtons {
     @Binding var showsHidden: Bool
     let onImport: () -> Void
+    let onListen: () -> Void
     let onTextDisplay: () -> Void
 
     var importButton: some View {
@@ -49,6 +52,14 @@ struct LibraryToolbarButtons {
         .modifier(ProminentToolbarButton())
         .accessibilityHint("Paste a script or import a file")
         .accessibilityIdentifier(AXID.Library.importButton)
+    }
+
+    var listenButton: some View {
+        Button(action: onListen) {
+            Label("Listen", systemImage: "ear")
+        }
+        .accessibilityHint("Shows scriptures as a speaker mentions them")
+        .accessibilityIdentifier(AXID.Listening.open)
     }
 
     var textDisplayButton: some View {
@@ -76,6 +87,7 @@ private struct PrioritizedLibraryToolbar: ToolbarContent {
         }
         .visibilityPriority(.high)
         ToolbarItemGroup(placement: .primaryAction) {
+            buttons.listenButton
             buttons.textDisplayButton
         }
         ToolbarItemGroup(placement: .secondaryAction) {
@@ -93,6 +105,7 @@ private struct LegacyLibraryToolbar: ToolbarContent {
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
             buttons.importButton
+            buttons.listenButton
             buttons.textDisplayButton
             Menu {
                 buttons.showHiddenToggle

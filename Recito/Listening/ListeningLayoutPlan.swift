@@ -1,0 +1,50 @@
+//
+//  ListeningLayoutPlan.swift
+//  Recito
+//
+//  Where the verse and the list go: verse on the upright half when an iPhone
+//  Duo stands folded, side by side when there's width, stacked otherwise.
+//
+
+import CoreGraphics
+
+nonisolated struct ListeningLayoutPlan: Equatable {
+    /// Nil when no verse is open and the list can use the whole window.
+    let verse: CGRect?
+    let list: CGRect
+
+    static let sideBySideMinWidth: CGFloat = 640
+    private static let verseShare: CGFloat = 0.62
+
+    static func resolve(
+        size: CGSize,
+        divisions: [CGRect],
+        activeDivisions: [CGRect],
+        showsVerse: Bool
+    ) -> ListeningLayoutPlan {
+        // Folded: keep the controls off the hinge even before the first verse.
+        if let halves = TabletopSplit.compute(size: size, activeDivisions: activeDivisions) {
+            return ListeningLayoutPlan(verse: showsVerse ? halves.top : nil, list: halves.bottom)
+        }
+        guard showsVerse else {
+            return ListeningLayoutPlan(verse: nil, list: CGRect(origin: .zero, size: size))
+        }
+        if size.width >= sideBySideMinWidth, size.width > size.height {
+            // Split on a vertical fold when there is one near the middle.
+            let fold = divisions.first {
+                $0.height > $0.width && $0.minX > size.width * 0.3 && $0.maxX < size.width * 0.7
+            }
+            let end = fold?.minX ?? (size.width * verseShare).rounded()
+            let start = fold?.maxX ?? end
+            return ListeningLayoutPlan(
+                verse: CGRect(x: 0, y: 0, width: end, height: size.height),
+                list: CGRect(x: start, y: 0, width: size.width - start, height: size.height)
+            )
+        }
+        let split = (size.height * verseShare).rounded()
+        return ListeningLayoutPlan(
+            verse: CGRect(x: 0, y: 0, width: size.width, height: split),
+            list: CGRect(x: 0, y: split, width: size.width, height: size.height - split)
+        )
+    }
+}

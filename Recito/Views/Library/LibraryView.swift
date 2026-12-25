@@ -21,6 +21,7 @@ struct LibraryView: View {
     @Environment(\.openTalkID) private var openTalkID
     @State private var showImport = false
     @State private var showSettings = false
+    @State private var showListening = false
     @State private var openedTalk: Talk?
     @State private var editingTalk: Talk?
     @State private var didHandleLaunchTarget = false
@@ -43,12 +44,14 @@ struct LibraryView: View {
             .libraryToolbar(
                 showsHidden: $model.showsHidden,
                 onImport: { showImport = true },
+                onListen: { showListening = true },
                 onTextDisplay: { showSettings = true }
             )
             .modifier(LibraryPresentations(
                 vault: vault,
                 showImport: $showImport,
                 showSettings: $showSettings,
+                showListening: $showListening,
                 openedTalk: $openedTalk,
                 editingTalk: $editingTalk,
                 readerDependencies: readerDependencies
@@ -131,6 +134,7 @@ private struct LibraryPresentations: ViewModifier {
     @ObservedObject var vault: VaultViewModel
     @Binding var showImport: Bool
     @Binding var showSettings: Bool
+    @Binding var showListening: Bool
     @Binding var openedTalk: Talk?
     @Binding var editingTalk: Talk?
     let readerDependencies: ReaderDependencies
@@ -155,6 +159,9 @@ private struct LibraryPresentations: ViewModifier {
             }
             .sheet(item: $editingTalk) { talk in
                 EditSheet(talk: talk)
+            }
+            .fullScreenCover(isPresented: $showListening) {
+                ListeningView(model: ListeningViewModel(sourceFactory: readerDependencies.speechSourceFactory))
             }
             .fullScreenCover(item: $openedTalk) { talk in
                 ReaderContainerView(vm: ReaderViewModel(talk: talk, deps: readerDependencies))

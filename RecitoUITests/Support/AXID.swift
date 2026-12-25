@@ -7,6 +7,7 @@
 //    Recito/App/AccessibilityID.swift
 //    Recito/Views/Reader/ReaderAXID.swift
 //    Recito/Views/VersePane/VersePaneAXID.swift
+//    Recito/Views/Listening/ListeningAXID.swift
 //    Recito/Views/Library/LibraryAccessibilityIDs.swift
 //    Recito/Views/Sheets/SheetAccessibilityIDs.swift
 //  scripts/check-axid-parity.sh fails when the two sides drift.
@@ -68,6 +69,17 @@ enum AXID {
         static let error = "reader.versePane.error"
         static let retry = "reader.versePane.retry"
         static let errorOpenInJWLibrary = "reader.versePane.error.openInJWLibrary"
+    }
+
+    enum Listening {
+        static let root = "listening.root"
+        static let open = "library.listenButton"
+        static let close = "listening.close"
+        static let toggle = "listening.toggle"
+        static let share = "listening.share"
+        static let caption = "listening.caption"
+        static let notice = "listening.notice"
+        static func verse(_ id: String) -> String { "listening.verse.\(id)" }
     }
 
     enum Pacing {

@@ -12,7 +12,8 @@ import Speech
 import AVFoundation
 
 @available(iOS 26.0, *)
-final class SpeechAnalyzerSource: SpeechSource {
+final class SpeechAnalyzerSource: TranscriptReporting {
+    var onTranscript: ((TranscriptUpdate) -> Void)?
     private let audioEngine = AVAudioEngine()
     private var analyzer: SpeechAnalyzer?
     private var transcriber: SpeechTranscriber?
@@ -145,6 +146,10 @@ final class SpeechAnalyzerSource: SpeechSource {
             do {
                 for try await result in transcriber.results {
                     guard let self else { return }
+                    if let report = self.onTranscript {
+                        let update = TranscriptUpdate(text: String(result.text.characters), isFinal: result.isFinal)
+                        DispatchQueue.main.async { report(update) }
+                    }
                     let words = String(result.text.characters)
                         .split(whereSeparator: { $0 == " " || $0 == "\n" })
                         .map(String.init)

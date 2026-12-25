@@ -10,7 +10,8 @@
 #if DEBUG
 import Foundation
 
-final class FakeSpeechSource: SpeechSource {
+final class FakeSpeechSource: TranscriptReporting {
+    var onTranscript: ((TranscriptUpdate) -> Void)?
     let script: [String]
     /// Seconds between scripted words. Zero delivers them all inside `start`.
     let wordInterval: TimeInterval
@@ -40,11 +41,14 @@ final class FakeSpeechSource: SpeechSource {
             return
         }
         deliveryTask?.cancel()
-        deliveryTask = Task { [script, wordInterval] in
+        deliveryTask = Task { [weak self, script, wordInterval] in
             for (offset, text) in script.enumerated() {
                 try? await Task.sleep(nanoseconds: UInt64(wordInterval * 1_000_000_000))
                 if Task.isCancelled { return }
                 onWord(RecognizedWord(text: text, timestamp: wordInterval * Double(offset + 1)))
+                self?.onTranscript?(TranscriptUpdate(
+                    text: script[...offset].joined(separator: " "), isFinal: offset == script.count - 1
+                ))
             }
         }
     }
