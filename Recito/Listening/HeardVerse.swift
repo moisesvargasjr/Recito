@@ -8,7 +8,7 @@
 
 import Foundation
 
-struct HeardVerse: Identifiable, Equatable {
+struct HeardVerse: Identifiable, Codable, Equatable {
     /// Stable while the recognizer refines the phrase, so cards don't flicker.
     let id: String
     let citation: ScriptureCitation

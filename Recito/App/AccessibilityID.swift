@@ -12,12 +12,14 @@ enum AXID {
     enum Library {
         static let root = "library.root"
         static let grid = "library.grid"
-        static let importTile = "library.importTile"
         static let importButton = "library.importButton"
         static let settingsButton = "library.settingsButton"
         static let showHiddenToggle = "library.showHiddenToggle"
         static let searchField = "library.searchField"
         static func card(_ id: String) -> String { "library.card.\(id)" }
+        static func heard(_ id: String) -> String { "library.heard.\(id)" }
+        static let speakButton = "library.speakButton"
+        static let filter = "library.filter"
     }
 
     enum Reader {

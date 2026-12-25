@@ -27,6 +27,8 @@ enum Theme {
     // the pace marker, the scripture cue, and the current-line indicator.
     static let accent = Color.accentColor
     static let onAccent = Color.white
+    /// The Listen door: a deeper blue, so small white text on it stays readable.
+    static let door = Color(red: 0.04, green: 0.37, blue: 0.77)
 
     /// On-pace state.
     static let good = Color(uiColor: .systemGreen)             // #34C759 / #30D158

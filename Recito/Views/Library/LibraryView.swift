@@ -2,9 +2,9 @@
 //  LibraryView.swift
 //  Recito
 //
-//  The home screen: browse / open / import saved talks. Uses the system large
-//  title, search field and toolbar (which iPhone Duo places on the trailing
-//  side), with the card grid in LibraryGrid.
+//  The home screen: listen to a talk, give one, or reopen something recent.
+//  Uses the system large title, search field and toolbar (which iPhone Duo
+//  places on the trailing side), with the content in HomeList.
 //
 
 import os
@@ -13,6 +13,7 @@ import UniformTypeIdentifiers
 
 struct LibraryView: View {
     @EnvironmentObject private var store: TalkStore
+    @EnvironmentObject private var heard: HeardTalkStore
     @EnvironmentObject private var settings: DisplaySettings
     @StateObject private var model = LibraryViewModel()
     @StateObject private var vault = VaultViewModel()
@@ -23,6 +24,7 @@ struct LibraryView: View {
     @State private var showSettings = false
     @State private var showListening = false
     @State private var openedTalk: Talk?
+    @State private var openedHeard: HeardTalk.ID?
     @State private var editingTalk: Talk?
     @State private var didHandleLaunchTarget = false
 
@@ -39,12 +41,10 @@ struct LibraryView: View {
             .searchable(
                 text: $model.searchText,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: "Search your talks"
+                prompt: "Search talks and notes"
             )
             .libraryToolbar(
                 showsHidden: $model.showsHidden,
-                onImport: { showImport = true },
-                onListen: { showListening = true },
                 onTextDisplay: { showSettings = true }
             )
             .modifier(LibraryPresentations(
@@ -53,6 +53,7 @@ struct LibraryView: View {
                 showSettings: $showSettings,
                 showListening: $showListening,
                 openedTalk: $openedTalk,
+                openedHeard: $openedHeard,
                 editingTalk: $editingTalk,
                 readerDependencies: readerDependencies
             ))
@@ -71,35 +72,17 @@ struct LibraryView: View {
             }
     }
 
-    @ViewBuilder
     private var content: some View {
-        let talks = model.displayTalks(from: store.talks)
-        let state = LibraryContentState.resolve(
-            displayCount: talks.count, totalCount: store.talks.count, searchText: model.searchText
-        )
-        if state == .grid {
-            LibraryGrid(
-                talks: talks,
-                recentID: model.recentTalkID(from: store.talks),
-                actions: cardActions,
-                onImport: { showImport = true }
-            )
-        } else {
-            LibraryEmptyState(
-                state: state,
-                onImport: { showImport = true },
-                onShowHidden: { model.showsHidden = true }
-            )
-        }
-    }
-
-    private var cardActions: LibraryCardActions {
-        LibraryCardActions(
+        HomeList(model: model, talks: store.talks, heard: heard.talks, actions: HomeActions(
+            listen: { showListening = true },
+            importTalk: { showImport = true },
             open: open,
             edit: { editingTalk = $0 },
             delete: { store.delete($0) },
-            setHidden: { hidden, talk in store.setHidden(hidden, for: talk.id) }
-        )
+            setHidden: { hidden, talk in store.setHidden(hidden, for: talk.id) },
+            openHeard: { openedHeard = $0.id },
+            deleteHeard: { heard.delete($0.id) }
+        ))
     }
 
     private func open(_ talk: Talk) {
@@ -130,12 +113,14 @@ struct LibraryView: View {
 /// Sheets, the vault folder picker, and the full-screen reader.
 private struct LibraryPresentations: ViewModifier {
     @EnvironmentObject private var store: TalkStore
+    @EnvironmentObject private var heard: HeardTalkStore
     @EnvironmentObject private var settings: DisplaySettings
     @ObservedObject var vault: VaultViewModel
     @Binding var showImport: Bool
     @Binding var showSettings: Bool
     @Binding var showListening: Bool
     @Binding var openedTalk: Talk?
+    @Binding var openedHeard: HeardTalk.ID?
     @Binding var editingTalk: Talk?
     let readerDependencies: ReaderDependencies
 
@@ -160,8 +145,19 @@ private struct LibraryPresentations: ViewModifier {
             .sheet(item: $editingTalk) { talk in
                 EditSheet(talk: talk)
             }
+            .navigationDestination(isPresented: Binding(
+                get: { openedHeard != nil },
+                set: { if !$0 { openedHeard = nil } }
+            )) {
+                if let openedHeard { HeardTalkView(talkID: openedHeard) }
+            }
             .fullScreenCover(isPresented: $showListening) {
-                ListeningView(model: ListeningViewModel(sourceFactory: readerDependencies.speechSourceFactory))
+                ListeningView(
+                    model: ListeningViewModel(
+                        sourceFactory: readerDependencies.speechSourceFactory, save: heard.save
+                    ),
+                    onFinish: { openedHeard = $0 }
+                )
             }
             .fullScreenCover(item: $openedTalk) { talk in
                 ReaderContainerView(vm: ReaderViewModel(talk: talk, deps: readerDependencies))
@@ -173,11 +169,15 @@ private struct LibraryPresentations: ViewModifier {
     NavigationStack { LibraryView() }
         .environmentObject(TalkStore(persistence: JSONTalkPersistence()))
         .environmentObject(DisplaySettings())
+        .environmentObject(HeardTalkStore())
+        .environmentObject(BibleLibrary())
 }
 
 #Preview("Library, accessibility size") {
     NavigationStack { LibraryView() }
         .environmentObject(TalkStore(persistence: JSONTalkPersistence()))
         .environmentObject(DisplaySettings())
+        .environmentObject(HeardTalkStore())
+        .environmentObject(BibleLibrary())
         .environment(\.dynamicTypeSize, .accessibility3)
 }

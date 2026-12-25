@@ -17,7 +17,8 @@ final class ListeningUITests: RecitoUITestCase {
         XCTAssertTrue(app.buttons[AXID.Listening.verse("43.3.16#1")].waitForExistence(timeout: 15), "Juan 3:16")
         XCTAssertTrue(app.buttons[AXID.Listening.verse("46.13.4#1")].waitForExistence(timeout: 20), "1 Corintios 13:4-7")
         XCTAssertTrue(app.element(AXID.VersePane.root).exists, "the newest verse opens by itself")
-        assertHittable(toggle, "Stop button")
+        let mark = app.buttons[AXID.Listening.mark]
+        assertHittable(mark, "Mark button")
         waitForVerse()
         dismissConsentWallIfPresent(whenLoaded: app.element(AXID.VersePane.web).exists)
         settle()
@@ -26,16 +27,45 @@ final class ListeningUITests: RecitoUITestCase {
         waitForVerse()
         settle()
         screenshot("listening-earlier-verse")
+        mark.tap()
+        XCTAssertTrue(app.buttons[AXID.Listening.moment].firstMatch.waitForExistence(timeout: 5), "marked")
         rotate(to: .landscapeLeft)
         settle()
-        assertHittable(toggle, "Stop button in landscape")
+        assertHittable(mark, "Mark button in landscape")
         screenshot("listening-landscape")
         rotate(to: .portrait)
+        settle()
 
-        toggle.tap()
-        XCTAssertTrue(app.buttons[AXID.Listening.share].isEnabled)
-        app.buttons[AXID.Listening.close].tap()
-        XCTAssertTrue(app.staticTexts["Close Listening?"].waitForExistence(timeout: 5), "warns before discarding")
+        app.buttons[AXID.Listening.note].tap()
+        let field = app.element(AXID.Heard.noteField)
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("Para mi asignacion")
+        app.buttons[AXID.Heard.noteSave].tap()
+
+        // Finishing saves and opens the talk's notes.
+        let finish = app.buttons[AXID.Listening.finish]
+        wait(for: field, "exists == false")
+        finish.tap()
+        XCTAssertTrue(app.staticTexts[AXID.Heard.title].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons[AXID.Heard.verse("43.3.16#1")].exists)
+        XCTAssertTrue(app.buttons.matching(identifier: AXID.Heard.moment).count == 2)
+        settle()
+        screenshot("listening-saved")
+
+        // Still there after quitting the app.
+        app.terminate()
+        startApp(bible: nil, reset: false)
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.heard.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "heard talk is on the home screen")
+        settle()
+        screenshot("listening-home")
+        rotate(to: .landscapeLeft)
+        settle()
+        screenshot("listening-home-landscape")
+        rotate(to: .portrait)
+        row.tap()
+        XCTAssertTrue(app.staticTexts[AXID.Heard.title].waitForExistence(timeout: 10))
     }
 
     func testSetupHintExplainsTheDownload() {
@@ -72,9 +102,9 @@ final class ListeningUITests: RecitoUITestCase {
         screenshot("listening-text-landscape")
     }
 
-    private func startApp(bible: String?) {
+    private func startApp(bible: String?, reset: Bool = true) {
         let application = XCUIApplication()
-        application.launchArguments = ["-uitest", "-reset", "-noAnimations", "-seed", "samples"]
+        application.launchArguments = ["-uitest", "-noAnimations", "-seed", "samples"] + (reset ? ["-reset"] : [])
         application.launchEnvironment["RECITO_BIBLE_EPUB"] = bible
         application.launchEnvironment["RECITO_FAKE_SPEECH_WORDS"] = """
         Hermanos leamos Juan capítulo 3 versículo 16 donde vemos cuánto nos ama Dios \

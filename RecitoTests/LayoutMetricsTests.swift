@@ -85,8 +85,6 @@ struct LayoutMetricsTests {
         #expect(LayoutMetrics.editorMinHeight(isCompactHeight: true, kind: .importText) == 96)
         #expect(LayoutMetrics.editorMinHeight(isCompactHeight: false, kind: .edit) == 220)
         #expect(LayoutMetrics.editorMinHeight(isCompactHeight: false, kind: .importText) == 160)
-        #expect(LayoutMetrics.cardMinHeight(isCompactHeight: true) == 200)
-        #expect(LayoutMetrics.cardMinHeight(isCompactHeight: false) == 230)
     }
 
     @Test func stableInsetsTakesPerEdgeMax() {

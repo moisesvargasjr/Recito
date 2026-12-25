@@ -86,7 +86,7 @@ struct ListeningViewModelTests {
         #expect(source.stops == 1)
         late?(TranscriptUpdate(text: "Romanos 5:8 dice algo más hermanos", isFinal: true))
         #expect(model.verses.count == 1)
-        #expect(model.shareText.contains("Juan 3:16"))
+        #expect(model.record?.shareText.contains("Juan 3:16") == true)
     }
 
     @Test func listeningAgainKeepsEarlierVerses() async {
@@ -138,5 +138,59 @@ struct ListeningViewModelTests {
         source.hear("fin")
         #expect(model.caption.hasSuffix("w20 fin"))
         #expect(model.caption.split(separator: " ").count == 14)
+    }
+
+    // MARK: Record
+
+    private final class Saved { var talks: [HeardTalk] = [] }
+
+    private func recording(_ source: Source, scheduler: ManualScheduler? = nil) -> (ListeningViewModel, Saved) {
+        let saved = Saved()
+        let scheduler = scheduler ?? ManualScheduler()
+        return (ListeningViewModel(sourceFactory: { source }, scheduler: scheduler, save: { saved.talks.append($0) }), saved)
+    }
+
+    @Test func savesWheneverAPhraseSettles() async {
+        let source = Source()
+        let (model, saved) = recording(source)
+        await model.start()
+        source.hear("buenos días")
+        #expect(saved.talks.isEmpty, "not on every guess")
+        source.hear("buenos días hermanos", final: true)
+        #expect(saved.talks.last?.transcript.map(\.text) == ["buenos días hermanos"])
+        source.hear("leamos Juan 3:16")
+        model.stop()
+        #expect(saved.talks.last?.transcript.map(\.text) == ["buenos días hermanos", "leamos Juan 3:16"])
+        #expect(saved.talks.last?.verses.count == 1)
+        #expect(Set(saved.talks.map(\.id)).count == 1, "always the same talk")
+    }
+
+    @Test func nothingHeardIsNothingSaved() async {
+        let (model, saved) = recording(Source())
+        await model.start()
+        model.stop()
+        #expect(model.record == nil)
+        #expect(saved.talks.isEmpty)
+    }
+
+    @Test func markKeepsTheRestOfTheSentence() async {
+        let source = Source()
+        let scheduler = ManualScheduler()
+        let (model, saved) = recording(source, scheduler: scheduler)
+        await model.start()
+        source.hear("si uno no descansa", final: true)
+        let moment = model.mark()
+        #expect(moment?.quote == "si uno no descansa")
+        source.hear("se va a sentir agotado", final: true)
+        scheduler.runPending()
+        #expect(model.moments.map(\.quote) == ["si uno no descansa se va a sentir agotado"])
+        model.setNote("para mi asignación", on: model.moments[0].id)
+        #expect(saved.talks.last?.moments.first?.note == "para mi asignación")
+    }
+
+    @Test func markBeforeListeningDoesNothing() {
+        let (model, _) = recording(Source())
+        #expect(model.mark() == nil)
+        #expect(model.moments.isEmpty)
     }
 }

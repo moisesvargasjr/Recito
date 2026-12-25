@@ -2,8 +2,8 @@
 //  ListeningView.swift
 //  Recito
 //
-//  Listening mode's screen: the open verse, the verses heard so far, and one
-//  Listen/Stop button. Built to sit on a table and be glanced at.
+//  Listening mode's screen: the open verse, what was heard so far, and a big
+//  button to mark the moment. Built to sit on a table and be glanced at.
 //
 
 import AVFoundation
@@ -14,11 +14,14 @@ struct ListeningView: View {
     @EnvironmentObject private var bible: BibleLibrary
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
-    @State private var confirmsClose = false
     @State private var showsBibleSetup = false
+    @State private var editing: HeardTalk.Moment?
+    /// Called with the saved talk, if there was anything to save.
+    private let onFinish: (HeardTalk.ID) -> Void
 
-    init(model: @autoclosure @escaping () -> ListeningViewModel) {
+    init(model: @autoclosure @escaping () -> ListeningViewModel, onFinish: @escaping (HeardTalk.ID) -> Void) {
         _model = StateObject(wrappedValue: model())
+        self.onFinish = onFinish
     }
 
     var body: some View {
@@ -35,14 +38,11 @@ struct ListeningView: View {
             .navigationTitle("Listening")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
-            .confirmationDialog("Close Listening?", isPresented: $confirmsClose, titleVisibility: .visible) {
-                Button("Close", role: .destructive, action: close)
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("The verses from this talk aren't saved. Share them first if you want to keep them.")
-            }
         }
         .sheet(isPresented: $showsBibleSetup) { BibleSetupSheet(library: bible) }
+        .sheet(item: $editing) { moment in
+            NoteSheet(moment: model.moments.first { $0.id == moment.id } ?? moment) { model.setNote($0, on: moment.id) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AXID.Listening.root)
         .keepAwake(model.isActive)
@@ -61,33 +61,40 @@ struct ListeningView: View {
     private func panes(_ plan: ListeningLayoutPlan) -> some View {
         ZStack(alignment: .topLeading) {
             if let frame = plan.verse, let verse = model.selected {
-                versePane(verse, showsHeader: plan.showsVerseHeader)
+                PassagePane(verse: verse, showsHeader: plan.showsVerseHeader, onClose: model.closeVerse)
                     .placed(in: frame)
                     .transition(.opacity)
             }
-            ListeningPanel(model: model, onBibleSetup: bible.isInstalled ? nil : { showsBibleSetup = true })
+            ListeningPanel(
+                model: model,
+                onBibleSetup: bible.isInstalled ? nil : { showsBibleSetup = true },
+                onEdit: { editing = $0 }
+            )
                 .placed(in: plan.list)
         }
         .animation(.easeInOut(duration: 0.25), value: plan)
     }
 
-    /// Plain text when the Bible is on this device, otherwise the jw.org page.
-    @ViewBuilder private func versePane(_ verse: HeardVerse, showsHeader: Bool) -> some View {
-        if let passage = bible.passage(for: verse.citation) {
-            BibleVerseView(citation: verse.citation, verses: passage, url: verse.url, onClose: model.closeVerse)
-        } else {
-            VersePaneView(
-                citation: verse.citation, url: verse.url, showsHeader: showsHeader, onDone: model.closeVerse
-            )
-        }
-    }
-
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
-            Button("Close") {
-                if model.verses.isEmpty { close() } else { confirmsClose = true }
+            // Nothing to lose before it starts; after that, closing means saving.
+            if model.startedAt == nil {
+                Button("Close", action: finish)
+                    .accessibilityIdentifier(AXID.Listening.close)
+            } else {
+                Button("Finish", action: finish)
+                    .fontWeight(.semibold)
+                    .accessibilityIdentifier(AXID.Listening.finish)
             }
-            .accessibilityIdentifier(AXID.Listening.close)
+        }
+        ToolbarItem(placement: .principal) {
+            if let startedAt = model.startedAt, model.isActive {
+                Label { Text(startedAt, style: .timer).monospacedDigit() } icon: { Image(systemName: "waveform") }
+                    .labelStyle(.titleAndIcon)
+                    .font(.headline)
+            } else {
+                Text("Listening").font(.headline)
+            }
         }
         ToolbarItem(placement: .primaryAction) {
             Button { showsBibleSetup = true } label: {
@@ -95,30 +102,25 @@ struct ListeningView: View {
             }
             .accessibilityIdentifier(AXID.Bible.setupButton)
         }
-        ToolbarItem(placement: .primaryAction) {
-            ShareLink(item: model.shareText) {
-                Label("Share Verses", systemImage: "square.and.arrow.up")
-            }
-            .disabled(model.verses.isEmpty)
-            .accessibilityIdentifier(AXID.Listening.share)
-        }
     }
 
-    private func close() {
+    private func finish() {
         model.stop()
+        if let id = model.record?.id { onFinish(id) }
         dismiss()
     }
 }
 
-/// The list of verses with the Listen/Stop button under it.
+/// What was heard, with the Listen or Mark button under it.
 private struct ListeningPanel: View {
     @ObservedObject var model: ListeningViewModel
     /// Nil once the Bible text is on this device.
     let onBibleSetup: (() -> Void)?
+    let onEdit: (HeardTalk.Moment) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            if model.verses.isEmpty {
+            if model.verses.isEmpty && model.moments.isEmpty {
                 emptyState
             } else {
                 list
@@ -181,12 +183,63 @@ private struct ListeningPanel: View {
     private var list: some View {
         ScrollView {
             LazyVStack(spacing: Spacing.sm) {
-                ForEach(model.verses.reversed()) { verse in
-                    row(verse)
+                ForEach(entries) { entry in
+                    switch entry {
+                    case .verse(let verse): row(verse)
+                    case .moment(let moment): momentRow(moment)
+                    }
                 }
             }
             .padding(Spacing.lg)
         }
+    }
+
+    private enum Entry: Identifiable {
+        case verse(HeardVerse), moment(HeardTalk.Moment)
+
+        var id: String {
+            switch self {
+            case .verse(let verse): return verse.id
+            case .moment(let moment): return moment.id.uuidString
+            }
+        }
+
+        var time: TimeInterval {
+            switch self {
+            case .verse(let verse): return verse.heardAt
+            case .moment(let moment): return moment.time
+            }
+        }
+    }
+
+    /// Newest first.
+    private var entries: [Entry] {
+        (model.verses.map(Entry.verse) + model.moments.map(Entry.moment)).sorted { $0.time > $1.time }
+    }
+
+    private func momentRow(_ moment: HeardTalk.Moment) -> some View {
+        Button { onEdit(moment) } label: {
+            HStack(spacing: Spacing.md) {
+                Image(systemName: "bookmark.fill")
+                    .foregroundStyle(Theme.ink2)
+                    .accessibilityHidden(true)
+                Text(moment.note.isEmpty ? "Marked moment" : moment.note)
+                    .font(.body)
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                Spacer(minLength: Spacing.sm)
+                Text(TimeFormat.elapsed(moment.time))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.ink2)
+            }
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, Spacing.md)
+            .frame(maxWidth: .infinity, minHeight: Spacing.hitTarget)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.group))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Adds a note")
+        .accessibilityIdentifier(AXID.Listening.moment)
     }
 
     private func row(_ verse: HeardVerse) -> some View {
@@ -197,7 +250,7 @@ private struct ListeningPanel: View {
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(isOpen ? Theme.accent : Theme.ink)
                 Spacer(minLength: Spacing.sm)
-                Text(Duration.seconds(verse.heardAt).formatted(.time(pattern: .minuteSecond)))
+                Text(TimeFormat.elapsed(verse.heardAt))
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(Theme.ink2)
                     .accessibilityLabel("Heard at \(Duration.seconds(verse.heardAt).formatted(.units(width: .wide)))")
@@ -231,29 +284,53 @@ private struct ListeningPanel: View {
                     .accessibilityHidden(true)
                     .accessibilityIdentifier(AXID.Listening.caption)
             }
-            Button {
-                if model.isActive { model.stop() } else { Task { await model.start() } }
-            } label: {
-                Label(title, systemImage: model.isActive ? "stop.fill" : "mic.fill")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: 420, minHeight: Spacing.hitTarget)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(model.isActive ? .red : .blue)
-            .accessibilityIdentifier(AXID.Listening.toggle)
+            if model.isActive { markButtons } else { listenButton }
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Spacing.lg)
         .padding(.vertical, Spacing.md)
     }
 
-    private var title: String {
-        switch model.phase {
-        case .idle: return "Listen"
-        case .starting: return "Starting…"
-        case .listening: return "Stop"
-        case .stopped: return "Keep Listening"
+    private var listenButton: some View {
+        Button { Task { await model.start() } } label: {
+            Label(model.phase == .stopped ? "Keep Listening" : "Listen", systemImage: "mic.fill")
+                .fontWeight(.semibold)
+                .frame(maxWidth: 420, minHeight: Spacing.hitTarget)
         }
+        .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier(AXID.Listening.toggle)
+    }
+
+    /// Big enough to hit without looking away from the speaker.
+    private var markButtons: some View {
+        HStack(spacing: Spacing.md) {
+            Button {
+                model.mark()
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            } label: {
+                Label("Mark This Moment", systemImage: "bookmark")
+                    .font(.headline)
+                    .foregroundStyle(Theme.bg)
+                    .frame(maxWidth: .infinity, minHeight: 64)
+                    .background(Theme.ink, in: RoundedRectangle(cornerRadius: Radius.card))
+            }
+            .accessibilityIdentifier(AXID.Listening.mark)
+            Button {
+                if let moment = model.mark() { onEdit(moment) }
+            } label: {
+                Image(systemName: "square.and.pencil")
+                    .font(.title3)
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 64, height: 64)
+                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.card))
+            }
+            .accessibilityLabel("Mark and write a note")
+            .accessibilityIdentifier(AXID.Listening.note)
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: 520)
+        .disabled(model.phase == .starting)
+        .opacity(model.phase == .starting ? 0.5 : 1)
     }
 }
 

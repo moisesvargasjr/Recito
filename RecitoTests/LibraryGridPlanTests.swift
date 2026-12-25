@@ -81,13 +81,4 @@ struct LibraryGridPlanTests {
         #expect(LibraryGridPlan.rows(count: 8, columns: 4) == [0..<4, 4..<8])
         #expect(LibraryGridPlan.rows(count: 3, columns: 0) == [0..<1, 1..<2, 2..<3])
     }
-
-    @Test func halvesSplitEachRowAtColumnsPerHalf() {
-        let (lead, trail) = LibraryGridPlan.halves(of: 4..<7, columnsPerHalf: 2)
-        #expect(lead == 4..<6)
-        #expect(trail == 6..<7)
-        let (shortLead, shortTrail) = LibraryGridPlan.halves(of: 8..<9, columnsPerHalf: 2)
-        #expect(shortLead == 8..<9)
-        #expect(shortTrail.isEmpty)
-    }
 }

@@ -20,12 +20,14 @@ enum AXID {
     enum Library {
         static let root = "library.root"
         static let grid = "library.grid"
-        static let importTile = "library.importTile"
         static let importButton = "library.importButton"
         static let settingsButton = "library.settingsButton"
         static let showHiddenToggle = "library.showHiddenToggle"
         static let searchField = "library.searchField"
         static func card(_ id: String) -> String { "library.card.\(id)" }
+        static func heard(_ id: String) -> String { "library.heard.\(id)" }
+        static let speakButton = "library.speakButton"
+        static let filter = "library.filter"
         static let overflowMenu = "library.overflowMenu"
         static let emptyState = "library.emptyState"
         static let emptyStateImport = "library.emptyState.import"
@@ -72,12 +74,27 @@ enum AXID {
         static let errorOpenInJWLibrary = "reader.versePane.error.openInJWLibrary"
     }
 
+    enum Heard {
+        static let root = "heard.root"
+        static let title = "heard.title"
+        static let share = "heard.share"
+        static let more = "heard.more"
+        static let moment = "heard.moment"
+        static let transcript = "heard.transcript"
+        static let noteField = "heard.noteField"
+        static let noteSave = "heard.noteSave"
+        static func verse(_ id: String) -> String { "heard.verse.\(id)" }
+    }
+
     enum Listening {
         static let root = "listening.root"
         static let open = "library.listenButton"
         static let close = "listening.close"
         static let toggle = "listening.toggle"
-        static let share = "listening.share"
+        static let finish = "listening.finish"
+        static let mark = "listening.mark"
+        static let note = "listening.note"
+        static let moment = "listening.moment"
         static let caption = "listening.caption"
         static let notice = "listening.notice"
         static func verse(_ id: String) -> String { "listening.verse.\(id)" }

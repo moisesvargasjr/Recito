@@ -2,8 +2,10 @@
 //  ListeningViewModel.swift
 //  Recito
 //
-//  Listening mode: hear a talk, show its scriptures as they're mentioned. The
-//  newest verse opens by itself; nothing needs a tap once it's running.
+//  Listening mode: hear a talk, show its scriptures as they're mentioned, and
+//  keep a record of it. The newest verse opens by itself; nothing needs a tap
+//  once it's running. The record is saved every time a phrase settles, so a
+//  crash or a dead battery loses a few seconds, not the talk.
 //
 
 import Combine
@@ -14,27 +16,39 @@ final class ListeningViewModel: ObservableObject {
 
     @Published private(set) var phase: Phase = .idle
     @Published private(set) var verses: [HeardVerse] = []
+    @Published private(set) var moments: [HeardTalk.Moment] = []
     @Published private(set) var selectedID: String?
     /// The last few words heard, as proof the app is following.
     @Published private(set) var caption = ""
     @Published private(set) var notice: String?
+    @Published private(set) var startedAt: Date?
 
     /// Spanish talks only for now; the detector knows Spanish references.
     static let localeIdentifier = "es-US"
     /// Silence after which a trailing reference shows without more words.
     static let pauseDelay: TimeInterval = 1.2
+    /// A tap usually lands mid-sentence; wait this long for the rest of it.
+    static let quoteDelay: TimeInterval = 4
     private static let captionWords = 14
+    private static let quoteWords = 40
 
     private let sourceFactory: () -> SpeechSource
     private let scheduler: ReaderScheduler
     private let linker: ScriptureLinker
     private let now: () -> Date
+    private let save: (HeardTalk) -> Void
 
+    private let talkID = UUID()
     private var tracker = LiveReferenceTracker()
     private var source: TranscriptReporting?
-    private var firstStart: Date?
+    private var transcript: [HeardTalk.Line] = []
+    /// The phrase still being recognized, and when it began.
+    private var phrase = ""
+    private var phraseStart: TimeInterval?
+    /// Tail of the settled words, enough for a quote.
     private var recentWords: [String] = []
     private var pauseTimer: Cancellable?
+    private var quoteTimers: [UUID: Cancellable] = [:]
     /// Bumped by start and stop, so a start that finishes late is ignored.
     private var session = 0
 
@@ -42,23 +56,36 @@ final class ListeningViewModel: ObservableObject {
         sourceFactory: @escaping () -> SpeechSource,
         scheduler: ReaderScheduler = MainQueueScheduler(),
         linker: ScriptureLinker = JWLibraryLinker(),
-        now: @escaping () -> Date = Date.init
+        now: @escaping () -> Date = Date.init,
+        save: @escaping (HeardTalk) -> Void = { _ in }
     ) {
         self.sourceFactory = sourceFactory
         self.scheduler = scheduler
         self.linker = linker
         self.now = now
+        self.save = save
     }
 
     var selected: HeardVerse? { verses.first { $0.id == selectedID } }
     var isActive: Bool { phase == .starting || phase == .listening }
 
-    /// Plain-text list for the share sheet.
-    var shareText: String {
-        verses.map { verse in
-            [verse.citation.displayShort, verse.url?.absoluteString].compactMap { $0 }.joined(separator: "\n")
-        }.joined(separator: "\n\n")
+    /// The talk so far; nil until there is something worth keeping.
+    var record: HeardTalk? {
+        guard let startedAt else { return nil }
+        let talk = HeardTalk(
+            id: talkID,
+            title: HeardTalk.defaultTitle(for: startedAt),
+            startedAt: startedAt,
+            duration: max(transcript.last?.time ?? 0, moments.last?.time ?? 0, lastHeard),
+            verses: verses,
+            moments: moments,
+            transcript: transcript
+        )
+        return talk.isEmpty ? nil : talk
     }
+
+    private var lastHeard: TimeInterval = 0
+    private var elapsed: TimeInterval { startedAt.map { now().timeIntervalSince($0) } ?? 0 }
 
     // MARK: - Session
 
@@ -79,7 +106,6 @@ final class ListeningViewModel: ObservableObject {
         }
         guard current == session else { return }
         self.source = source
-        if firstStart == nil { firstStart = now() }
         source.onTranscript = { [weak self] update in
             guard let self, current == self.session else { return }
             self.receive(update)
@@ -103,6 +129,7 @@ final class ListeningViewModel: ObservableObject {
                 source.stop()
                 return
             }
+            if startedAt == nil { startedAt = now() }
             phase = .listening
             notice = nil
         } catch {
@@ -114,21 +141,23 @@ final class ListeningViewModel: ObservableObject {
     func stop() {
         guard isActive else { return }
         endSource()
+        settlePhrase()
         tracker.finish()
         refresh()
         phase = .stopped
+        saveRecord()
     }
 
     /// A phone call or Siri took the microphone.
     func interrupted() {
         guard isActive else { return }
         stop()
-        notice = "Listening was interrupted. Tap Listen to continue."
+        notice = "Listening was interrupted. Tap Keep Listening to continue."
     }
 
     private func fail(_ message: String) {
         endSource()
-        phase = verses.isEmpty ? .idle : .stopped
+        phase = startedAt == nil ? .idle : .stopped
         notice = message
     }
 
@@ -141,6 +170,30 @@ final class ListeningViewModel: ObservableObject {
         source = nil
     }
 
+    // MARK: - Marks
+
+    /// Bookmark what is being said right now.
+    @discardableResult
+    func mark() -> HeardTalk.Moment? {
+        guard startedAt != nil else { return nil }
+        let moment = HeardTalk.Moment(id: UUID(), time: elapsed, quote: lastWords(Self.quoteWords), note: "")
+        moments.append(moment)
+        saveRecord()
+        quoteTimers[moment.id] = scheduler.schedule(after: Self.quoteDelay) { [weak self] in
+            guard let self, let index = self.moments.firstIndex(where: { $0.id == moment.id }) else { return }
+            self.moments[index].quote = self.lastWords(Self.quoteWords)
+            self.quoteTimers[moment.id] = nil
+            self.saveRecord()
+        }
+        return moment
+    }
+
+    func setNote(_ note: String, on id: UUID) {
+        guard let index = moments.firstIndex(where: { $0.id == id }) else { return }
+        moments[index].note = note
+        saveRecord()
+    }
+
     // MARK: - Verses
 
     /// Tapping a verse opens it; tapping the open one closes it.
@@ -150,16 +203,42 @@ final class ListeningViewModel: ObservableObject {
     func closeVerse() { selectedID = nil }
 
     private func receive(_ update: TranscriptUpdate) {
+        // Words can beat `start` returning.
+        if startedAt == nil { startedAt = now() }
         notice = nil
-        tracker.receive(update, at: firstStart.map { now().timeIntervalSince($0) } ?? 0)
-        updateCaption(update)
+        lastHeard = elapsed
+        tracker.receive(update, at: elapsed)
+        phrase = update.text
+        if phraseStart == nil { phraseStart = elapsed }
+        caption = lastWords(Self.captionWords)
+        if update.isFinal { settlePhrase() }
         refresh()
+        if update.isFinal { saveRecord() }
         pauseTimer?.cancel()
         pauseTimer = scheduler.schedule(after: Self.pauseDelay) { [weak self] in
             guard let self else { return }
             self.tracker.settle()
             self.refresh()
         }
+    }
+
+    /// Moves the current phrase into the transcript.
+    private func settlePhrase() {
+        let text = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty { transcript.append(HeardTalk.Line(time: phraseStart ?? elapsed, text: text)) }
+        recentWords = words(limit: Self.quoteWords)
+        phrase = ""
+        phraseStart = nil
+    }
+
+    private func words(limit: Int) -> [String] {
+        Array((recentWords + phrase.split(whereSeparator: \.isWhitespace).map(String.init)).suffix(limit))
+    }
+
+    private func lastWords(_ count: Int) -> String { words(limit: count).joined(separator: " ") }
+
+    private func saveRecord() {
+        if let record { save(record) }
     }
 
     private func refresh() {
@@ -177,12 +256,5 @@ final class ListeningViewModel: ObservableObject {
             // The recognizer took back the verse that was open.
             selectedID = cards.last?.id
         }
-    }
-
-    private func updateCaption(_ update: TranscriptUpdate) {
-        let words = recentWords + update.text.split(whereSeparator: \.isWhitespace).map(String.init)
-        let tail = Array(words.suffix(Self.captionWords))
-        caption = tail.joined(separator: " ")
-        if update.isFinal { recentWords = tail }
     }
 }

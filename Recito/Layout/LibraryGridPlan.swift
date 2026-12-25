@@ -72,10 +72,4 @@ struct LibraryGridPlan: Equatable, Sendable {
             start..<min(start + width, count)
         }
     }
-
-    /// Splits one row's range into the part before and after the hinge.
-    static func halves(of row: Range<Int>, columnsPerHalf: Int) -> (leading: Range<Int>, trailing: Range<Int>) {
-        let pivot = min(row.upperBound, row.lowerBound + max(0, columnsPerHalf))
-        return (row.lowerBound..<pivot, pivot..<row.upperBound)
-    }
 }
