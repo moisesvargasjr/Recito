@@ -14,7 +14,8 @@
 //    -noAnimations                 disable UIKit animations
 //    -theme <light|dark>           force the appearance
 //    -openTalk <uuid>              open this talk's reader at launch
-//  Environment: RECITO_FAKE_SPEECH_WORDS="word word ..." scripts the fake source.
+//  Environment: RECITO_BIBLE_EPUB=<path> installs that Bible file at launch.
+//  RECITO_FAKE_SPEECH_WORDS="word word ..." scripts the fake source.
 //
 
 import Foundation
@@ -31,6 +32,7 @@ nonisolated enum SpeechMode: Equatable {
 nonisolated struct LaunchConfiguration: Equatable {
     static let defaultChromeHideDelay: TimeInterval = 3.5
     static let fakeSpeechWordsKey = "RECITO_FAKE_SPEECH_WORDS"
+    static let bibleKey = "RECITO_BIBLE_EPUB"
 
     var isUITest = false
     var resetState = false
@@ -41,6 +43,7 @@ nonisolated struct LaunchConfiguration: Equatable {
     var theme: AppTheme?
     var openTalkID: String?
     var fakeSpeechWords: [String] = []
+    var biblePath: String?
 
     /// Release builds ignore every launch flag so test hooks can't change a
     /// shipping app's behavior.
@@ -83,6 +86,7 @@ nonisolated struct LaunchConfiguration: Equatable {
             index += 1 + consumed
         }
         config.speech = explicitSpeech ?? (config.isUITest ? .fake : .live)
+        config.biblePath = environment[bibleKey]
         config.fakeSpeechWords = (environment[fakeSpeechWordsKey] ?? "")
             .split(whereSeparator: \.isWhitespace)
             .map(String.init)

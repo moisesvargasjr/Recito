@@ -11,9 +11,11 @@ import SwiftUI
 
 struct ListeningView: View {
     @StateObject private var model: ListeningViewModel
+    @EnvironmentObject private var bible: BibleLibrary
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var confirmsClose = false
+    @State private var showsBibleSetup = false
 
     init(model: @autoclosure @escaping () -> ListeningViewModel) {
         _model = StateObject(wrappedValue: model())
@@ -40,6 +42,7 @@ struct ListeningView: View {
                 Text("The verses from this talk aren't saved. Share them first if you want to keep them.")
             }
         }
+        .sheet(isPresented: $showsBibleSetup) { BibleSetupSheet(library: bible) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AXID.Listening.root)
         .keepAwake(model.isActive)
@@ -58,19 +61,25 @@ struct ListeningView: View {
     private func panes(_ plan: ListeningLayoutPlan) -> some View {
         ZStack(alignment: .topLeading) {
             if let frame = plan.verse, let verse = model.selected {
-                VersePaneView(
-                    citation: verse.citation,
-                    url: verse.url,
-                    showsHeader: plan.showsVerseHeader,
-                    onDone: model.closeVerse
-                )
+                versePane(verse, showsHeader: plan.showsVerseHeader)
                     .placed(in: frame)
                     .transition(.opacity)
             }
-            ListeningPanel(model: model)
+            ListeningPanel(model: model, onBibleSetup: bible.isInstalled ? nil : { showsBibleSetup = true })
                 .placed(in: plan.list)
         }
         .animation(.easeInOut(duration: 0.25), value: plan)
+    }
+
+    /// Plain text when the Bible is on this device, otherwise the jw.org page.
+    @ViewBuilder private func versePane(_ verse: HeardVerse, showsHeader: Bool) -> some View {
+        if let passage = bible.passage(for: verse.citation) {
+            BibleVerseView(citation: verse.citation, verses: passage, url: verse.url, onClose: model.closeVerse)
+        } else {
+            VersePaneView(
+                citation: verse.citation, url: verse.url, showsHeader: showsHeader, onDone: model.closeVerse
+            )
+        }
     }
 
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
@@ -79,6 +88,12 @@ struct ListeningView: View {
                 if model.verses.isEmpty { close() } else { confirmsClose = true }
             }
             .accessibilityIdentifier(AXID.Listening.close)
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button { showsBibleSetup = true } label: {
+                Label("Bible Text", systemImage: "book")
+            }
+            .accessibilityIdentifier(AXID.Bible.setupButton)
         }
         ToolbarItem(placement: .primaryAction) {
             ShareLink(item: model.shareText) {
@@ -98,6 +113,8 @@ struct ListeningView: View {
 /// The list of verses with the Listen/Stop button under it.
 private struct ListeningPanel: View {
     @ObservedObject var model: ListeningViewModel
+    /// Nil once the Bible text is on this device.
+    let onBibleSetup: (() -> Void)?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -122,11 +139,43 @@ private struct ListeningPanel: View {
             Text("When the speaker mentions a verse in Spanish, it opens here.")
                 .font(.body)
                 .foregroundStyle(Theme.ink2)
+            if let onBibleSetup, !model.isActive { setupHint(onBibleSetup) }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: 420)
         .padding(.horizontal, Spacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func setupHint(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: Spacing.md) {
+                Image(systemName: "book")
+                    .font(.title3)
+                    .foregroundStyle(Theme.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Show just the verse text")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.ink)
+                    Text("Download the Bible once and verses open in large type, even without internet.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.ink2)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Theme.ink3)
+                    .accessibilityHidden(true)
+            }
+            .padding(Spacing.lg)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.group))
+        }
+        .buttonStyle(.plain)
+        .padding(.top, Spacing.lg)
+        .accessibilityIdentifier(AXID.Bible.setupHint)
     }
 
     private var list: some View {

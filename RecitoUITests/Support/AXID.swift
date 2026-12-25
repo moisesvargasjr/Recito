@@ -8,6 +8,7 @@
 //    Recito/Views/Reader/ReaderAXID.swift
 //    Recito/Views/VersePane/VersePaneAXID.swift
 //    Recito/Views/Listening/ListeningAXID.swift
+//    Recito/Views/Bible/BibleAXID.swift
 //    Recito/Views/Library/LibraryAccessibilityIDs.swift
 //    Recito/Views/Sheets/SheetAccessibilityIDs.swift
 //  scripts/check-axid-parity.sh fails when the two sides drift.
@@ -80,6 +81,20 @@ enum AXID {
         static let caption = "listening.caption"
         static let notice = "listening.notice"
         static func verse(_ id: String) -> String { "listening.verse.\(id)" }
+    }
+
+    enum Bible {
+        static let verse = "bible.verse"
+        static let text = "bible.verse.text"
+        static let openInJWLibrary = "bible.verse.openInJWLibrary"
+        static let close = "bible.verse.close"
+        static let setupHint = "bible.setupHint"
+        static let setupButton = "bible.setupButton"
+        static let setup = "bible.setup"
+        static let download = "bible.setup.download"
+        static let choose = "bible.setup.choose"
+        static let remove = "bible.setup.remove"
+        static let done = "bible.setup.done"
     }
 
     enum Pacing {
