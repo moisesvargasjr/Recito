@@ -58,7 +58,12 @@ struct ListeningView: View {
     private func panes(_ plan: ListeningLayoutPlan) -> some View {
         ZStack(alignment: .topLeading) {
             if let frame = plan.verse, let verse = model.selected {
-                VersePaneView(citation: verse.citation, url: verse.url, onDone: model.closeVerse)
+                VersePaneView(
+                    citation: verse.citation,
+                    url: verse.url,
+                    showsHeader: plan.showsVerseHeader,
+                    onDone: model.closeVerse
+                )
                     .placed(in: frame)
                     .transition(.opacity)
             }
@@ -137,7 +142,7 @@ private struct ListeningPanel: View {
 
     private func row(_ verse: HeardVerse) -> some View {
         let isOpen = verse.id == model.selectedID
-        return Button { model.select(verse.id) } label: {
+        return Button { model.toggle(verse.id) } label: {
             HStack(spacing: Spacing.md) {
                 Text(verse.citation.displayShort)
                     .font(.title3.weight(.semibold))
@@ -155,6 +160,7 @@ private struct ListeningPanel: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOpen ? .isSelected : [])
+        .accessibilityHint(isOpen ? "Closes the verse" : "Opens the verse")
         .accessibilityIdentifier(AXID.Listening.verse(verse.id))
     }
 

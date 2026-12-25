@@ -14,12 +14,15 @@ struct VersePaneView: View {
     let citation: ScriptureCitation
     let url: URL?
     let onDone: () -> Void
+    /// Off where the caller already names the verse and space is short.
+    var showsHeader = true
 
     @Environment(\.openURL) private var openURL
     @State private var state: VersePaneState
 
-    init(citation: ScriptureCitation, url: URL?, onDone: @escaping () -> Void) {
+    init(citation: ScriptureCitation, url: URL?, showsHeader: Bool = true, onDone: @escaping () -> Void) {
         self.init(citation: citation, url: url, initialState: VersePaneState.initial(for: url), onDone: onDone)
+        self.showsHeader = showsHeader
     }
 
     /// Starts in a specific state (previews; tests of the layout).
@@ -37,13 +40,15 @@ struct VersePaneView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VersePaneHeader(
-                title: citation.displayShort,
-                canOpenInJWLibrary: url != nil,
-                onOpenInJWLibrary: openInJWLibrary,
-                onDone: onDone
-            )
-            Divider()
+            if showsHeader {
+                VersePaneHeader(
+                    title: citation.displayShort,
+                    canOpenInJWLibrary: url != nil,
+                    onOpenInJWLibrary: openInJWLibrary,
+                    onDone: onDone
+                )
+                Divider()
+            }
             content
         }
         .background(Theme.surface.ignoresSafeArea())

@@ -26,6 +26,12 @@ struct ListeningLayoutPlanTests {
         #expect(verse.height > p.list.height)
     }
 
+    @Test func titleBarGivesWayOnShortWindows() {
+        #expect(plan(402, 740).showsVerseHeader)
+        #expect(!plan(760, 330).showsVerseHeader, "landscape phone")
+        #expect(!plan(382, 560).showsVerseHeader, "iPhone Duo cover")
+    }
+
     @Test func landscapePhoneIsSideBySide() throws {
         let p = plan(760, 330)
         let verse = try #require(p.verse)

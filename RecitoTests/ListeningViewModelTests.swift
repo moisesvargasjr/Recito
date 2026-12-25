@@ -62,6 +62,18 @@ struct ListeningViewModelTests {
         #expect(model.selected?.citation.displayShort == "Romanos 5:8")
     }
 
+    @Test func tappingAVerseOpensItAndTappingAgainCloses() async throws {
+        let source = Source()
+        let model = make(source)
+        await model.start()
+        source.hear("Juan 3:16 dice lo siguiente hermanos y Romanos 5:8 algo parecido hermanos míos", final: false)
+        let first = try #require(model.verses.first)
+        model.toggle(first.id)
+        #expect(model.selected?.citation.displayShort == "Juan 3:16")
+        model.toggle(first.id)
+        #expect(model.selected == nil)
+    }
+
     @Test func stopKeepsVersesAndIgnoresLateSpeech() async {
         let source = Source()
         let model = make(source)

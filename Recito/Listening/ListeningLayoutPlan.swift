@@ -14,7 +14,11 @@ nonisolated struct ListeningLayoutPlan: Equatable {
     let list: CGRect
 
     static let sideBySideMinWidth: CGFloat = 640
+    /// Below this height the verse text needs the room its title bar would take.
+    static let headerMinHeight: CGFloat = 420
     private static let verseShare: CGFloat = 0.62
+
+    var showsVerseHeader: Bool { (verse?.height ?? 0) >= Self.headerMinHeight }
 
     static func resolve(
         size: CGSize,

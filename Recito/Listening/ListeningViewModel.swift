@@ -143,7 +143,8 @@ final class ListeningViewModel: ObservableObject {
 
     // MARK: - Verses
 
-    func select(_ id: String) { selectedID = id }
+    /// Tapping a verse opens it; tapping the open one closes it.
+    func toggle(_ id: String) { selectedID = selectedID == id ? nil : id }
 
     /// Close the open verse; the next one heard opens again.
     func closeVerse() { selectedID = nil }

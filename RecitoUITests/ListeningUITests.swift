@@ -27,12 +27,32 @@ final class ListeningUITests: RecitoUITestCase {
         XCTAssertTrue(app.buttons[AXID.Listening.verse("46.13.4#1")].waitForExistence(timeout: 20), "1 Corintios 13:4-7")
         XCTAssertTrue(app.element(AXID.VersePane.root).exists, "the newest verse opens by itself")
         assertHittable(toggle, "Stop button")
-        waitUntil(timeout: 15) { !app.element(AXID.VersePane.loading).exists }
+        waitForVerse()
+        dismissConsentWallIfPresent(whenLoaded: app.element(AXID.VersePane.web).exists)
+        settle()
         screenshot("listening-verses")
+        app.buttons[AXID.Listening.verse("43.3.16#1")].tap()
+        waitForVerse()
+        settle()
+        screenshot("listening-earlier-verse")
+        rotate(to: .landscapeLeft)
+        settle()
+        assertHittable(toggle, "Stop button in landscape")
+        screenshot("listening-landscape")
+        rotate(to: .portrait)
 
         toggle.tap()
         XCTAssertTrue(app.buttons[AXID.Listening.share].isEnabled)
         app.buttons[AXID.Listening.close].tap()
         XCTAssertTrue(app.staticTexts["Close Listening?"].waitForExistence(timeout: 5), "warns before discarding")
+    }
+
+    private func waitForVerse() {
+        waitUntil(timeout: 20) { !app.element(AXID.VersePane.loading).exists }
+    }
+
+    /// Lets the page finish scrolling to its verse before a screenshot.
+    private func settle() {
+        _ = XCTWaiter().wait(for: [XCTestExpectation(description: "settle")], timeout: 4)
     }
 }

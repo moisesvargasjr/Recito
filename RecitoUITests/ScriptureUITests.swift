@@ -55,20 +55,6 @@ final class ScriptureUITests: RecitoUITestCase {
         }
     }
 
-    /// Test automation only (the app never touches the consent dialog): tap
-    /// jw.org's accept button, when its first-load wall is up, so the verse
-    /// behind it can be seen in the screenshot. Tolerates it being absent.
-    private func dismissConsentWallIfPresent(whenLoaded loaded: Bool) {
-        guard loaded else { return }
-        let match = NSPredicate(
-            format: "label CONTAINS[c] 'aceptar' OR label CONTAINS[c] 'accept' OR label CONTAINS[c] 'agree'"
-        )
-        let button = app.webViews.buttons.matching(match).firstMatch
-        guard button.waitForExistence(timeout: 5) else { return }
-        button.tap()
-        _ = app.webViews.buttons.matching(match).firstMatch.waitForNonExistence(timeout: 5)
-    }
-
     func testJWLibraryDestinationDoesNotShowVersePane() {
         launchScriptReader()
         assertHittable(reader.cueChip, "cue chip")
