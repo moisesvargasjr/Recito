@@ -14,7 +14,9 @@ nonisolated struct ListeningLayoutPlan: Equatable {
     let verse: CGRect?
     let list: CGRect
 
-    static let sideBySideMinWidth: CGFloat = 640
+    /// Low enough for a closed iPhone Duo on its side, which is too short to
+    /// stack a verse, the list and the buttons.
+    static let sideBySideMinWidth: CGFloat = 540
     /// Below this height the verse text needs the room its title bar would take.
     static let headerMinHeight: CGFloat = 420
     private static let verseShare: CGFloat = 0.62
@@ -27,9 +29,9 @@ nonisolated struct ListeningLayoutPlan: Equatable {
         activeDivisions: [CGRect],
         showsVerse: Bool
     ) -> ListeningLayoutPlan {
-        // Folded: keep the controls off the hinge even before the first verse.
+        // Folded: something to read on the upright half, controls on the flat one.
         if let halves = TabletopSplit.compute(size: size, activeDivisions: activeDivisions) {
-            return ListeningLayoutPlan(verse: showsVerse ? halves.top : nil, list: halves.bottom)
+            return ListeningLayoutPlan(verse: halves.top, list: halves.bottom)
         }
         let isBook = activeDivisions.contains { $0.height > $0.width }
         guard showsVerse || isBook else {

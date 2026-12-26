@@ -12,6 +12,9 @@ nonisolated struct TwoPanePlan: Equatable, Sendable {
     let first: CGRect
     let second: CGRect
 
+    /// One above the other, around the hinge.
+    var isStacked: Bool { second.minY >= first.maxY }
+
     static let sideBySideMinWidth: CGFloat = 640
 
     /// Nil when one column reads better.

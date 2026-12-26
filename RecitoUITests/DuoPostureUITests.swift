@@ -102,6 +102,8 @@ final class DuoPostureUITests: RecitoUITestCase {
     }
 
     private func check(_ named: [(String, XCUIElement)]) {
+        // The window settles before its content does.
+        waitUntil(timeout: 5) { named.allSatisfy { $0.1.exists && window.frame.contains($0.1.frame) } }
         for (name, element) in named {
             assertHittable(element, name)
             assertInsideWindow(element, name)

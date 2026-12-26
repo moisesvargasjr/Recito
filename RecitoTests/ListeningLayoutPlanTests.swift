@@ -38,12 +38,17 @@ struct ListeningLayoutPlanTests {
         #expect(verse.maxX == p.list.minX && p.list.maxX == 760)
     }
 
+    @Test func closedDuoOnItsSideIsSideBySide() {
+        #expect(plan(590, 380).list.minX > 0)
+    }
+
     @Test func tabletopPutsVerseUprightAndControlsBelowTheHinge() {
         let hinge = CGRect(x: 0, y: 340, width: 600, height: 20)
         let p = plan(600, 700, folds: [hinge], active: [hinge])
         #expect(p.verse?.maxY == 340)
         #expect(p.list.minY == 360)
         #expect(plan(600, 700, folds: [hinge], active: [hinge], verse: false).list.minY == 360)
+        #expect(plan(600, 700, folds: [hinge], active: [hinge], verse: false).verse?.maxY == 340)
     }
 
     @Test func splitFollowsAVerticalFold() {
@@ -84,6 +89,8 @@ struct TwoPanePlanTests {
         let hinge = CGRect(x: 0, y: 340, width: 600, height: 20)
         #expect(plan(600, 700, folds: [hinge], active: [hinge])?.first.maxY == 340)
         #expect(plan(600, 700, folds: [hinge], active: [hinge])?.second.minY == 360)
+        #expect(plan(600, 700, folds: [hinge], active: [hinge])?.isStacked == true)
+        #expect(plan(760, 330)?.isStacked == false)
         #expect(plan(600, 700, folds: [hinge]) == nil)
     }
 }

@@ -34,12 +34,22 @@ struct HeardTalkView: View {
                 : nil
             if let plan {
                 ZStack(alignment: .topLeading) {
-                    column { notes(talk) }.placed(in: plan.first)
-                    column { transcript(talk.transcript) }.placed(in: plan.second)
+                    // Standing folded, the half you tap is the flat one.
+                    column {
+                        notes(talk)
+                        if !plan.isStacked { verses(talk) }
+                    }
+                    .placed(in: plan.first)
+                    column {
+                        if plan.isStacked { verses(talk) }
+                        transcript(talk.transcript)
+                    }
+                    .placed(in: plan.second)
                 }
             } else {
                 column {
                     notes(talk)
+                    verses(talk)
                     if !talk.transcript.isEmpty { transcript(talk.transcript) }
                 }
             }
@@ -102,6 +112,10 @@ struct HeardTalkView: View {
                 .foregroundStyle(Theme.ink2)
         }
         if !talk.moments.isEmpty { section("Marks") { ForEach(talk.moments, content: momentRow) } }
+    }
+
+    @ViewBuilder
+    private func verses(_ talk: HeardTalk) -> some View {
         if !talk.verses.isEmpty { section("Verses") { verseGrid(talk.verses) } }
     }
 
@@ -150,7 +164,9 @@ struct HeardTalkView: View {
                     Text(verse.citation.displayShort)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Theme.accent)
-                        .padding(.horizontal, Spacing.md)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, Spacing.sm)
                         .frame(maxWidth: .infinity, minHeight: Spacing.hitTarget)
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.group))
                 }
