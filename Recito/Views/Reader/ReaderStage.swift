@@ -31,6 +31,11 @@ struct ReaderStage: View {
 
     private static let resizeSettleTime: TimeInterval = 0.6
 
+    private struct Measurement: Equatable {
+        let size: CGSize
+        let insets: EdgeInsets
+    }
+
     var body: some View {
         // The outer reader respects the safe area only to report its insets
         // (a reader that ignores the safe area reports zero insets); the inner
@@ -62,8 +67,9 @@ struct ReaderStage: View {
             transport: { transportPanel(in: $0) }
         )
         .onAppear { trackInsets(safeInsets, size: geo.size); onLayoutKind(plan.kind) }
-        .onChange(of: safeInsets) { trackInsets($0, size: geo.size) }
-        .onChange(of: geo.size) { trackInsets(safeInsets, size: $0) }
+        // One value, because a handler for either alone sees the other from
+        // before the change, and would put the old insets back.
+        .onChange(of: Measurement(size: geo.size, insets: safeInsets)) { trackInsets($0.insets, size: $0.size) }
         .onChange(of: plan.kind) { onLayoutKind($0) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AXID.Reader.root)
