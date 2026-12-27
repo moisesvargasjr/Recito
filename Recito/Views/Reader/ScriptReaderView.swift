@@ -40,6 +40,7 @@ struct ScriptReaderView: View {
     /// Playback position captured before a reflow, re-applied to new frames.
     @State var pendingAnchor: ReadingAnchor?
     @State var anchorClearWork: DispatchWorkItem?
+    @State var anchorHeldSince: Date?
     /// Last playback anchor measured against frames of the current layout.
     @State var lastAnchor: ReadingAnchor?
     /// The layout the current `paragraphFrames` were measured in.
@@ -52,7 +53,7 @@ struct ScriptReaderView: View {
         ZStack {
             Theme.bg
             column
-            ReaderOverlays(vm: vm, insets: viewport.insets,
+            ReaderOverlays(vm: vm, viewport: viewport,
                            showsPaceAndCue: showsPaceAndCue,
                            onOpenScripture: onOpenScripture)
             topNotices

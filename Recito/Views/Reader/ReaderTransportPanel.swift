@@ -68,7 +68,7 @@ struct ReaderTransportPanel: View {
     @ViewBuilder
     private var accessoryRow: some View {
         HStack(spacing: Spacing.md) {
-            if let citation = vm.upcomingCitation {
+            if let citation = vm.upcomingCitation, citation.id != vm.presentedCitation?.id {
                 CueChip(citation: citation, forceExpanded: vm.cueShouldExpand) {
                     onOpenScripture(citation)
                 }

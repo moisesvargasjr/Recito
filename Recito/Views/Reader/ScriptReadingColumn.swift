@@ -45,6 +45,9 @@ struct ScriptReadingColumn: View {
             }
         )
         .coordinateSpace(name: ReaderSpace.name)
+        // Lay out in one step when the screen turns: paragraphs measured while
+        // gliding to their new places would lose the reader's spot.
+        .transaction { $0.animation = nil }
         .offset(y: -viewOffset)
         .onPreferenceChange(ParagraphFrameKey.self) { onFrames($0) }
         .onPreferenceChange(ContentHeightKey.self) { onContentHeight($0) }

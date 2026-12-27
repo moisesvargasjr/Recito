@@ -19,20 +19,30 @@ struct ReflowAnchorTests {
         return ReadingGeometry(frames: frames, headingIndices: [], viewportHeight: viewport, contentHeight: 1200)
     }
 
-    @Test func appliesOnceWhenFramesAreCurrentThenClears() throws {
+    @Test func appliesWhenFramesAreCurrent() throws {
         let step = ReflowAnchor.apply(pending: anchor, framesAreCurrent: true,
                                       geometry: geometry(), readingLine: line)
         let expected = try #require(geometry().offset(for: anchor, readingLine: line))
         #expect(step.offset == expected)
-        #expect(step.pending == nil)
         #expect(step.remembered == anchor)
+    }
+
+    /// The system animates a rotation and reports frames that are still moving.
+    @Test func followsTheParagraphWhileFramesAreStillMoving() throws {
+        let settled = geometry()
+        let moving = ReadingGeometry(
+            frames: settled.frames.mapValues { $0.offsetBy(dx: 0, dy: -90) },
+            headingIndices: [], viewportHeight: 600, contentHeight: 1200
+        )
+        let early = ReflowAnchor.apply(pending: anchor, framesAreCurrent: true, geometry: moving, readingLine: line)
+        let late = ReflowAnchor.apply(pending: early.remembered, framesAreCurrent: true, geometry: settled, readingLine: line)
+        #expect(late.offset == settled.offset(for: anchor, readingLine: line))
     }
 
     @Test func staleFramesKeepWaitingWithoutMoving() {
         let step = ReflowAnchor.apply(pending: anchor, framesAreCurrent: false,
                                       geometry: geometry(), readingLine: line)
         #expect(step.offset == nil)
-        #expect(step.pending == anchor)
         #expect(step.remembered == nil)
     }
 
@@ -40,13 +50,12 @@ struct ReflowAnchorTests {
         let step = ReflowAnchor.apply(pending: anchor, framesAreCurrent: true,
                                       geometry: geometry(withFrames: false), readingLine: line)
         #expect(step.offset == nil)
-        #expect(step.pending == anchor)
     }
 
     @Test func nothingPendingNeverMoves() {
         let step = ReflowAnchor.apply(pending: nil, framesAreCurrent: true,
                                       geometry: geometry(), readingLine: line)
-        #expect(step == ReflowAnchorStep(offset: nil, pending: nil, remembered: nil))
+        #expect(step == ReflowAnchorStep(offset: nil, remembered: nil))
     }
 
     // MARK: Capture

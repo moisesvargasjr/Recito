@@ -25,8 +25,11 @@ struct ScriptLayoutKey: Equatable {
 extension ScriptReaderView {
     /// The playback spot sits at the viewport center (matches current-index).
     static let playbackLine: CGFloat = 0.5
-    /// How long a captured anchor waits for current frames before expiring.
+    /// How long the layout must be still before a captured anchor is dropped.
     static let anchorSettleDelay: TimeInterval = 0.4
+    /// The longest an anchor is held, however long the layout keeps moving.
+    static let anchorMaxHold: TimeInterval = 1.5
+    static let anchorTolerance: CGFloat = 0.5
 
     var layoutKey: ScriptLayoutKey {
         ScriptLayoutKey(
@@ -69,7 +72,6 @@ extension ScriptReaderView {
         viewportHeight = viewport.size.height
         recomputeMaxOffset()
         applyPendingAnchor()
-        if pendingAnchor != nil { scheduleAnchorExpiry() }
     }
 
     func framesChanged(_ frames: [Int: CGRect]) {
@@ -99,34 +101,53 @@ extension ScriptReaderView {
         lastAnchor = ReadingAnchor(sectionIndex: section, fraction: 0)
     }
 
-    /// Map the captured anchor into the current frames. It is applied once,
-    /// on the first pass where frames are current, then dropped, so later
-    /// callbacks never roll auto-scroll back to it.
+    /// Map the captured anchor into the current frames. The system animates a
+    /// rotation or fold and reports in-between frames along the way, so the
+    /// anchor is applied on every pass until they stop coming, then dropped so
+    /// it can never roll auto-scroll back.
     private func applyPendingAnchor() {
+        guard pendingAnchor != nil else {
+            anchorHeldSince = nil
+            return
+        }
+        scheduleAnchorRelease()
         let step = ReflowAnchor.apply(
             pending: pendingAnchor, framesAreCurrent: framesAreCurrent,
             geometry: geometry, readingLine: Self.playbackLine)
-        pendingAnchor = step.pending
         if let remembered = step.remembered { lastAnchor = remembered }
-        guard let offset = step.offset else { return }
-        anchorClearWork?.cancel()
-        anchorClearWork = nil
-        vm.maxOffset = geometry.maxOffset
-        vm.playbackOffset = offset
-        viewOffset = offset
+        // Ignore rounding noise: moving the text for it would report new frames
+        // and start over.
+        guard let offset = step.offset, abs(offset - viewOffset) > Self.anchorTolerance
+            || abs(offset - vm.playbackOffset) > Self.anchorTolerance else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            vm.maxOffset = geometry.maxOffset
+            vm.playbackOffset = offset
+            viewOffset = offset
+        }
     }
 
-    /// Safety net, armed once per reflow (never per apply): if no frame pass
-    /// ever arrives, stop holding the anchor so tracking can resume.
-    private func scheduleAnchorExpiry() {
+    /// The speaker moved somewhere else: that wins over the place being held.
+    func releaseAnchor() {
+        anchorClearWork?.cancel()
+        anchorClearWork = nil
+        anchorHeldSince = nil
+        pendingAnchor = nil
+    }
+
+    /// Stop holding the anchor once the layout has been still for a moment.
+    private func scheduleAnchorRelease() {
+        let start = anchorHeldSince ?? Date()
+        anchorHeldSince = start
         anchorClearWork?.cancel()
         let work = DispatchWorkItem {
             if let anchor = pendingAnchor { lastAnchor = anchor }
-            pendingAnchor = nil
-            anchorClearWork = nil
+            releaseAnchor()
         }
         anchorClearWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.anchorSettleDelay, execute: work)
+        let left = Self.anchorMaxHold - Date().timeIntervalSince(start)
+        DispatchQueue.main.asyncAfter(deadline: .now() + max(0, min(Self.anchorSettleDelay, left)), execute: work)
     }
 
     /// Track the playback spot as an anchor while frames are valid.

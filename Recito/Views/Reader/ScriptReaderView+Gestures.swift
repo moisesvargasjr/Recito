@@ -100,6 +100,7 @@ extension ScriptReaderView {
     private func jumpToParagraph(nearViewportY viewportY: CGFloat) {
         guard let nearest = geometry.nearestReading(toContentY: viewportY + viewOffset) else { return }
         if vm.voiceFollowActive {
+            releaseAnchor()
             vm.reseatVoice(to: nearest)
             if let offset = geometry.centerOffset(forParagraph: nearest) {
                 vm.playbackOffset = offset
@@ -113,6 +114,7 @@ extension ScriptReaderView {
 
     private func movePlayback(to index: Int) {
         cancelReturn()
+        releaseAnchor()
         isPreviewing = false
         if let offset = geometry.centerOffset(forParagraph: index) {
             vm.playbackOffset = offset

@@ -27,6 +27,9 @@ struct ReaderStage: View {
 
     @State private var stableInsets: EdgeInsets?
     @State private var measuredSize: CGSize = .zero
+    @State private var resizedAt = Date.distantPast
+
+    private static let resizeSettleTime: TimeInterval = 0.6
 
     var body: some View {
         // The outer reader respects the safe area only to report its insets
@@ -122,8 +125,14 @@ struct ReaderStage: View {
     /// Keep the per-edge maximum while the size is unchanged, so bars hiding
     /// (which shrinks the insets) never shifts the column or overlays.
     private func trackInsets(_ current: EdgeInsets, size: CGSize) {
-        let sizeChanged = size != measuredSize
-        measuredSize = size
+        if size != measuredSize {
+            measuredSize = size
+            resizedAt = Date()
+        }
+        // Turning or unfolding delivers the new size and the new insets in
+        // separate passes. Until both are in, take the insets as they come, or
+        // the old layout's side toolbar would keep its room for good.
+        let sizeChanged = Date().timeIntervalSince(resizedAt) < Self.resizeSettleTime
         stableInsets = LayoutMetrics.stableInsets(current: current, previous: stableInsets,
                                                   sizeChanged: sizeChanged)
     }
