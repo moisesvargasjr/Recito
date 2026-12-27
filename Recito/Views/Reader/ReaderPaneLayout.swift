@@ -46,6 +46,9 @@ struct ReaderPaneLayout<Primary: View, Secondary: View, Transport: View>: View {
     /// The compact-width sheet opens tall enough to show a verse (.medium
     /// shows almost nothing on the cover display).
     private static var sheetDetent: PresentationDetent { .fraction(0.72) }
+    @State private var sheetWasDismissed = false
+    /// `plan.paneAsSheet` as of now, readable after a wait.
+    @State private var wantsSheet = false
     @State private var sheetSelection: PresentationDetent = Self.sheetDetent
 
     var body: some View {
@@ -73,6 +76,9 @@ struct ReaderPaneLayout<Primary: View, Secondary: View, Transport: View>: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .animation(plan.paneAsSheet ? nil : .easeInOut(duration: 0.25), value: plan)
+        .onAppear { wantsSheet = plan.paneAsSheet }
+        .onChange(of: plan.paneAsSheet) { wantsSheet = $0 }
+        .task(id: sheetWasDismissed) { await settleDismissal() }
         .sheet(isPresented: sheetBinding) {
             secondary()
                 .presentationDetents([Self.sheetDetent, .large], selection: $sheetSelection)
@@ -86,11 +92,18 @@ struct ReaderPaneLayout<Primary: View, Secondary: View, Transport: View>: View {
 
     private var sheetBinding: Binding<Bool> {
         Binding(
-            get: { plan.paneAsSheet },
-            // Only an interactive dismissal writes false; a plan change that
-            // moves the pane inline just stops presenting it.
-            set: { presented in if !presented { onSheetDismiss() } }
+            get: { plan.paneAsSheet && !sheetWasDismissed },
+            set: { presented in if !presented { sheetWasDismissed = true } }
         )
+    }
+
+    /// A swipe closes the verse. Opening an iPhone Duo also takes the sheet
+    /// down, just before the layout changes; then the verse moves inline.
+    private func settleDismissal() async {
+        guard sheetWasDismissed else { return }
+        try? await Task.sleep(for: .milliseconds(400))
+        if wantsSheet { onSheetDismiss() }
+        sheetWasDismissed = false
     }
 
     private func region<Content: View>(

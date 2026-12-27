@@ -43,9 +43,11 @@ struct DisplaySettingsTests {
     }
 
     @Test func scriptureDestinationLabels() {
-        #expect(ScriptureDestination.allCases == [.jwLibrary, .inApp])
+        #expect(ScriptureDestination.allCases == [.jwLibrary, .bibleText, .inApp])
         #expect(ScriptureDestination.jwLibrary.label == "JW Library app")
-        #expect(ScriptureDestination.inApp.label == "In Recito")
+        #expect(ScriptureDestination.bibleText.label == "Bible text")
+        #expect(ScriptureDestination.inApp.label == "jw.org page")
+        #expect(ScriptureDestination(rawValue: "inApp") == .inApp, "earlier choice still understood")
     }
 
     @Test func everyPropertyPersistsAcrossReload() {

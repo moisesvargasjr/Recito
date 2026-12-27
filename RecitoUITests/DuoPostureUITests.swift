@@ -71,6 +71,16 @@ final class DuoPostureUITests: RecitoUITestCase {
         }
     }
 
+    func testScriptureBesideScript() throws {
+        bibleFile = ProcessInfo.processInfo.environment["RECITO_BIBLE_EPUB"]
+        try XCTSkipIf(bibleFile == nil, "RECITO_BIBLE_EPUB is not set")
+        launchScriptReader(scripture: .bibleText)
+        reader.cueChip.tap()
+        let verse = app.element(AXID.Bible.verse)
+        XCTAssertTrue(verse.waitForExistence(timeout: 10))
+        sweep("reader") { check([("Close verse", app.buttons[AXID.Bible.close])]) }
+    }
+
     private func startListening() {
         let application = XCUIApplication()
         application.launchArguments = ["-uitest", "-noAnimations", "-seed", "samples", "-reset"]

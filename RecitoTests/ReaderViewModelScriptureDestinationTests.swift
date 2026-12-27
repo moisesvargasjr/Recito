@@ -136,4 +136,15 @@ struct ReaderViewModelScriptureDestinationTests {
         h.vm.resumeAfterVerse()
         #expect(h.vm.isPlaying)
     }
+
+    @Test func bibleTextOpensThePaneAndResumesLikeThePageDoes() {
+        let h = ReaderHarness()
+        h.vm.play()
+        #expect(h.vm.openScripture(bare, destination: .bibleText, linker: StubLinker(result: nil)) == .pane)
+        #expect(h.vm.presentedCitation == bare)
+        #expect(!h.vm.isPlaying)
+        h.vm.closeVerse()
+        h.vm.resumeAfterVerse()
+        #expect(h.vm.isPlaying)
+    }
 }

@@ -21,6 +21,7 @@ struct ReaderStage: View {
     /// Reports the plan kind so the container can drop the bottom-bar transport.
     let onLayoutKind: (ReaderLayoutPlan.Kind) -> Void
 
+    @EnvironmentObject private var settings: DisplaySettings
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.uiTestDiagnostics) private var uiTestDiagnostics
 
@@ -88,10 +89,13 @@ struct ReaderStage: View {
     @ViewBuilder
     private var versePane: some View {
         if let citation = vm.presentedCitation {
-            VersePaneView(
+            PassagePane(
                 citation: citation,
                 url: ScriptureLinkResolver.paneURL(for: citation, linker: JWLibraryLinker()),
-                onDone: { vm.closeVerse() }
+                prefersText: settings.scriptureDestination == .bibleText,
+                // Read aloud from a stand, so never smaller than the script gets.
+                smallestType: Typography.readingMinSize,
+                onClose: { vm.closeVerse() }
             )
         }
     }

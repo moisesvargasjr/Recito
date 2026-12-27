@@ -54,7 +54,7 @@ final class SheetsUITests: RecitoUITestCase {
         XCTAssertTrue(timer.label.contains("45:00"), "timer readout should contain 45:00, got: \(timer.label)")
     }
 
-    func testTextDisplayHasScripturePickerWithBothOptions() {
+    func testTextDisplayHasScripturePickerWithEveryOption() {
         launch(seed: .samples)
         library.waitForLoad()
         let sheet = library.openTextDisplay()
@@ -63,8 +63,14 @@ final class SheetsUITests: RecitoUITestCase {
         XCTAssertTrue(app.staticTexts["Open scriptures in"].firstMatch.exists, "picker title present")
         sheet.scripturePicker.tap()
         XCTAssertTrue(app.buttons[ScriptureDestinationOption.jwLibrary.rawValue].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons[ScriptureDestinationOption.inRecito.rawValue].firstMatch.exists)
+        XCTAssertTrue(app.buttons[ScriptureDestinationOption.webPage.rawValue].firstMatch.exists)
         screenshot()
+        app.buttons[ScriptureDestinationOption.bibleText.rawValue].firstMatch.tap()
+        let setup = app.buttons[AXID.Bible.setupButton]
+        assertHittable(setup, "Set Up Bible Text")
+        screenshot("setup")
+        setup.tap()
+        XCTAssertTrue(app.buttons[AXID.Bible.download].waitForExistence(timeout: 5))
     }
 
     func testScriptureDestinationPersistsAcrossRelaunch() {
@@ -72,7 +78,7 @@ final class SheetsUITests: RecitoUITestCase {
         library.waitForLoad()
         var sheet = library.openTextDisplay()
         XCTAssertTrue(sheet.waitForLoad())
-        sheet.chooseScriptureDestination(ScriptureDestinationOption.inRecito.rawValue)
+        sheet.chooseScriptureDestination(ScriptureDestinationOption.webPage.rawValue)
         sheet.finish()
         app.terminate()
 
@@ -82,7 +88,7 @@ final class SheetsUITests: RecitoUITestCase {
         XCTAssertTrue(sheet.waitForLoad())
         sheet.revealScripturePicker()
         let shown = "\(sheet.scripturePicker.label) \(sheet.scripturePicker.value ?? "")"
-        XCTAssertTrue(shown.contains("In Recito"), "picker should still say In Recito after relaunch, got: \(shown)")
+        XCTAssertTrue(shown.contains("jw.org page"), "picker should still say jw.org page after relaunch, got: \(shown)")
     }
 
     /// The toolbar Done stays reachable once the Text & Display form is scrolled.

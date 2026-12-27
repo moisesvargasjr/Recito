@@ -12,7 +12,10 @@ struct BibleVerseView: View {
     let citation: ScriptureCitation
     let verses: [BibleVerse]
     let url: URL?
+    var smallestType: CGFloat = 20
     let onClose: () -> Void
+
+    private static let sizes: [CGFloat] = [48, 42, 36, 32, 28, 25, 22, 20]
 
     @EnvironmentObject private var settings: DisplaySettings
     @Environment(\.openURL) private var openURL
@@ -24,15 +27,8 @@ struct BibleVerseView: View {
             header
             // Largest size that shows the whole passage; long ones scroll.
             ViewThatFits(in: .vertical) {
-                passage(48)
-                passage(42)
-                passage(36)
-                passage(32)
-                passage(28)
-                passage(25)
-                passage(22)
-                passage(20)
-                ScrollView { passage(22) }
+                ForEach(Self.sizes.filter { $0 >= smallestType }, id: \.self) { passage($0) }
+                ScrollView { passage(max(22, smallestType)) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
@@ -43,7 +39,8 @@ struct BibleVerseView: View {
 
     private var header: some View {
         HStack(spacing: 0) {
-            Text(citation.displayShort)
+            // As the script or the speaker put it, since the text is Spanish.
+            Text(citation.rawText)
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Theme.accent)
                 .accessibilityAddTraits(.isHeader)
@@ -54,6 +51,7 @@ struct BibleVerseView: View {
                 }
             }
             iconButton("Close verse", symbol: "xmark", id: AXID.Bible.close, action: onClose)
+                .keyboardShortcut(.cancelAction)
         }
         .padding(.leading, Spacing.xl)
         .padding(.trailing, Spacing.sm)

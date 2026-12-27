@@ -64,7 +64,10 @@ struct ListeningView: View {
             if let frame = plan.verse {
                 Group {
                     if let verse = model.selected {
-                        PassagePane(verse: verse, showsHeader: plan.showsVerseHeader, onClose: model.closeVerse)
+                        PassagePane(
+                            citation: verse.citation, url: verse.url,
+                            showsHeader: plan.showsVerseHeader, onClose: model.closeVerse
+                        )
                     } else {
                         ListeningStatusView(isActive: model.isActive, onBibleSetup: setupAction)
                     }

@@ -72,7 +72,7 @@ struct HeardTalkView: View {
             }
         }
         .sheet(item: $openVerse) { verse in
-            PassagePane(verse: verse, onClose: { openVerse = nil })
+            PassagePane(citation: verse.citation, url: verse.url, onClose: { openVerse = nil })
                 .presentationDetents([.medium, .large])
         }
         .sheet(item: $editing) { moment in

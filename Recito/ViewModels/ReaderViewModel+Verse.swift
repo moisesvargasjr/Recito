@@ -55,7 +55,7 @@ extension ReaderViewModel {
         linker: ScriptureLinker = JWLibraryLinker()
     ) -> ScriptureAction {
         switch destination {
-        case .inApp:
+        case .inApp, .bibleText:
             openVerse(citation)
             return .pane
         case .jwLibrary:

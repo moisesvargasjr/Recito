@@ -9,7 +9,8 @@ import XCTest
 
 enum ScriptureDestinationOption: String {
     case jwLibrary = "JW Library app"
-    case inRecito = "In Recito"
+    case bibleText = "Bible text"
+    case webPage = "jw.org page"
 }
 
 extension RecitoUITestCase {
