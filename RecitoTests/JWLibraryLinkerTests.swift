@@ -8,10 +8,10 @@ import Foundation
 @testable import Recito
 
 struct JWLibraryLinkerTests {
-    private func citation(_ book: String, _ chapter: Int, _ verse: Int) -> ScriptureCitation {
+    private func citation(_ book: String, _ chapter: Int, _ verse: Int, through end: Int? = nil) -> ScriptureCitation {
         ScriptureCitation(
             rawText: "x", bookCanonical: book, chapter: chapter, verseStart: verse,
-            verseEnd: nil, displayShort: "x"
+            verseEnd: end, displayShort: "x"
         )
     }
 
@@ -44,6 +44,17 @@ struct JWLibraryLinkerTests {
     @Test func largeChapterAndVersePadToThreeDigits() throws {
         let url = try #require(JWLibraryLinker().url(for: citation("psalms", 119, 176)))
         #expect(query(url)["bible"] == "19119176")
+    }
+
+    @Test func aRangeLinksEveryCitedVerse() throws {
+        let url = try #require(JWLibraryLinker().url(for: citation("psalms", 37, 7, through: 9)))
+        #expect(query(url)["bible"] == "19037007-19037009")
+    }
+
+    @Test(arguments: [7, 3])
+    func aRangeThatDoesNotGoForwardLinksTheFirstVerse(_ end: Int) throws {
+        let url = try #require(JWLibraryLinker().url(for: citation("psalms", 37, 7, through: end)))
+        #expect(query(url)["bible"] == "19037007")
     }
 }
 

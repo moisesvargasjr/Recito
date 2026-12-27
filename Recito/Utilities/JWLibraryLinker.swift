@@ -25,9 +25,16 @@ struct JWLibraryLinker: ScriptureLinker {
         return components?.url
     }
 
-    /// JW "BBCCCVVV" code: 2-digit book, 3-digit chapter, 3-digit verse.
+    /// JW "BBCCCVVV" code (2-digit book, 3-digit chapter, 3-digit verse), or
+    /// "BBCCCVVV-BBCCCVVV" for a range, so every cited verse is linked.
     private func bibleCode(for citation: ScriptureCitation) -> String? {
         guard let number = BibleBookCatalog.bookNumber(for: citation.bookCanonical) else { return nil }
-        return String(format: "%02d%03d%03d", number, citation.chapter, citation.verseStart)
+        let first = verseCode(book: number, chapter: citation.chapter, verse: citation.verseStart)
+        guard let end = citation.verseEnd, end > citation.verseStart else { return first }
+        return first + "-" + verseCode(book: number, chapter: citation.chapter, verse: end)
+    }
+
+    private func verseCode(book: Int, chapter: Int, verse: Int) -> String {
+        String(format: "%02d%03d%03d", book, chapter, verse)
     }
 }
