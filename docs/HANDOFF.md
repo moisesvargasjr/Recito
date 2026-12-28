@@ -7,17 +7,12 @@ the README (features, privacy, architecture) and `RELEASING.md`.
 
 - Branch `feat/listening-mode`, in the `Recito-listening` worktree next to the
   main checkout. Not merged to `main`; no pull request yet.
-- **In TestFlight (Alpha, just Moises):** `alpha/1.1-2`, build 17, commit `abcae85`.
-- **Committed since then, not released:** Bible text beside the script
-  (`3f90cbe`), and the reader UI fixes (`5bd3cd8`).
-- Next alpha would be `alpha/1.1-3`. Moises was asked and hasn't answered yet.
+- **In TestFlight (Alpha, just Moises):** `alpha/1.1-4`. What changed since
+  `alpha/1.1-3` is under "After the first real talk".
 
 ## Ground rules
 
 - **Ask before pushing, tagging or merging.** A tag starts a TestFlight build.
-- **Leave the main checkout alone.** It sits on `fix/verse-pane-jump-to-verse`
-  with uncommitted edits to `JWLibraryLinker.swift` and its tests. They are
-  Moises's own. This branch still has the older linker, so expect to reconcile.
 - **This repository is public.** Never commit recordings, transcripts of real
   talks, people's names, or Bible text. Tests use invented text.
 - The Bible EPUB is never bundled; each person downloads it from jw.org.
@@ -39,7 +34,31 @@ the README (features, privacy, architecture) and `RELEASING.md`.
 | iPhone Duo | Layouts for closed, flat and half folded | `ListeningLayoutPlan`, `TwoPanePlan`, `TabletopSplit`, `FoldPanes` |
 | Scriptures while speaking | JW Library app, Bible text, or jw.org page | `ScriptureDestination`, `Views/Bible/PassagePane` |
 
-## Latest change: reader UI fixes
+## After the first real talk (alpha/1.1-4)
+
+- **Spoken references.** "Primera de Juan cinco siete" opened Juan 5:7. The
+  recognizer can write the ordinal as "1ª", "1ra" or "1era", and spelled-out
+  numbers were mostly ignored. Both are handled in `SpokenReferenceDetector`.
+  `VerseCounts` catches impossible verses (4:46 becomes 4:6).
+- **Change Verse** (`PassagePicker`): the pencil on an open verse, or a long
+  press in the list; the same places remove a verse. Later "versículo 9" follows the corrected passage.
+- **Chapter around the verse** (`ChapterScroll`), when the Bible file is installed.
+- **Live transcript** beside or under the verse (`LiveTranscriptView`).
+- **Talk Details**: title, speaker, congregation, notes (`TalkDetailsSheet`).
+- **Live Activity updates missed while locked.** Developers report that iOS
+  refuses updates from apps kept alive by background audio, without an error
+  (forum thread 748569). Updates used to queue behind each other, so a stalled
+  one blocked the rest. `LatestValueSender` now sends each one independently and
+  retries until it shows. **Unproven on a locked phone.** If verses still go
+  missing, look for `liveactivitiesd` "forbidden to update activity" in Console,
+  and for our own `liveActivity` log category. The fallback is a silent local
+  notification per verse; push updates would need a server and send data out.
+
+Careful with `ChapterScroll`: after a turn the system moves the text again more
+than a second later, and doesn't always report it. That's why the place is
+reapplied for 3 seconds unless the person drags.
+
+## Reader UI fixes (alpha/1.1-3)
 
 1. The script ran underneath the NEXT chip, play controls and pace bar. It now
    fades out before them (`ReaderOverlays`).
@@ -58,9 +77,8 @@ loops forever, which froze the app in an earlier attempt.
 
 ## Tested, and not tested
 
-At this commit: all 589 unit tests pass. On an iPhone 18 Pro simulator, all 30
-UI tests in the reader, scripture, rotation and position suites pass. The Duo
-passed the reader survey and position suites in six positions.
+All unit and UI tests pass on an iPhone 18 Pro simulator, and the fold, reader,
+position and Listening suites on the Duo.
 
 Not tested:
 
@@ -68,7 +86,6 @@ Not tested:
   show this. If verses stop after locking, start here.
 - StandBy, battery over a full talk, and a long talk's autosave.
 - Bible text beside the script with the real Bible file; only invented text.
-- The full UI suite in one go after the last change.
 
 Known weak spot: on one real recording, 4 of 6 spoken references were caught,
 1 to 2 seconds after they were said. Hall audio transcribes roughly.
@@ -120,9 +137,8 @@ Agreed with Moises, in this order:
    rough on-device transcript, or record and upload audio for a cleaner one,
    which would change the promise that audio is never saved.
 
-Suggested, waiting for his answer: improve verse detection **before** the two
-above. His separate Selah project has a reference parser that passes its 50 test
-cases and is worth borrowing from.
+Verse detection still has room to improve; a saved transcript of a real talk is
+the best source of test cases (reword it first: no real talks in this repository).
 
 Later ideas: a mode for following student assignments with points to commend, a
 mode for conducting a study, loading the week's scriptures ahead of time,

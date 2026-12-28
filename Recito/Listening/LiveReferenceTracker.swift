@@ -40,6 +40,11 @@ nonisolated struct LiveReferenceTracker {
         }
     }
 
+    /// A passage was fixed by hand: later verse numbers follow the right one.
+    mutating func moveContext(from: (book: Int, chapter: Int), to: (book: Int, chapter: Int)) {
+        settled.moveContext(from: from, to: to, at: phraseTime)
+    }
+
     /// The speaker paused ("Mateo 22:39." ... pages turning): stop waiting.
     mutating func settle() {
         provisional = probe(holdback: 0)

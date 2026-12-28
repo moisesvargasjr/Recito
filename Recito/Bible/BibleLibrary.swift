@@ -31,13 +31,18 @@ final class BibleLibrary: ObservableObject {
 
     /// Verses for a citation; nil when there's no Bible or no text for it.
     func passage(for citation: ScriptureCitation) -> [BibleVerse]? {
+        let range = citation.verseStart...max(citation.verseStart, citation.verseEnd ?? citation.verseStart)
+        let found = chapter(of: citation)?.filter { range.contains($0.number) } ?? []
+        return found.isEmpty ? nil : found
+    }
+
+    /// The whole chapter the citation is in.
+    func chapter(of citation: ScriptureCitation) -> [BibleVerse]? {
         guard let bible, let book = BibleBookCatalog.bookNumber(for: citation.bookCanonical) else { return nil }
         if lastChapter?.book != book || lastChapter?.chapter != citation.chapter {
             lastChapter = (book, citation.chapter, bible.verses(book: book, chapter: citation.chapter))
         }
-        let range = citation.verseStart...max(citation.verseStart, citation.verseEnd ?? citation.verseStart)
-        let found = lastChapter?.verses.filter { range.contains($0.number) } ?? []
-        return found.isEmpty ? nil : found
+        return lastChapter?.verses
     }
 
     /// Checks the picked file and keeps a copy; the original can be deleted.

@@ -140,6 +140,72 @@ struct ListeningViewModelTests {
         #expect(model.caption.split(separator: " ").count == 14)
     }
 
+    // MARK: Fixing a verse
+
+    private func citation(_ book: Int, _ name: String, _ chapter: Int, _ verse: Int) -> ScriptureCitation {
+        ScriptureCitation(SpokenReference(book: book, bookName: name, chapter: chapter, verseStart: verse, verseEnd: nil, time: 0))
+    }
+
+    @Test func fixedVerseSurvivesTheRecognizerAndLeadsTheNextOnes() async throws {
+        let source = Source()
+        let (model, saved) = recording(source)
+        await model.start()
+        source.hear("leamos Juan 5:7 por favor hermanos")
+        let id = try #require(model.selectedID)
+        model.fix(id, to: citation(62, "1 Juan", 5, 7))
+        #expect(model.selected?.citation.displayShort == "1 Juan 5:7")
+        #expect(model.selected?.url?.absoluteString.contains("bible=62005007") == true)
+        source.hear("leamos Juan 5:7 por favor hermanos míos", final: true)
+        source.hear("ahora el versículo 9 dice algo más hermanos", final: true)
+        #expect(model.verses.map(\.citation.displayShort) == ["1 Juan 5:7", "1 Juan 5:9"])
+        #expect(saved.talks.last?.verses.map(\.citation.displayShort) == ["1 Juan 5:7", "1 Juan 5:9"])
+    }
+
+    @Test func fixedVerseStaysWhenTheOriginalIsTakenBack() async throws {
+        let source = Source()
+        let model = make(source)
+        await model.start()
+        source.hear("leamos Juan 5:7 por favor hermanos")
+        model.fix(try #require(model.selectedID), to: citation(62, "1 Juan", 5, 7))
+        source.hear("leamos juntos por favor hermanos", final: true)
+        #expect(model.verses.map(\.citation.displayShort) == ["1 Juan 5:7"])
+        #expect(model.selected != nil)
+    }
+
+    @Test func removedVerseStaysGone() async throws {
+        let source = Source()
+        let (model, saved) = recording(source)
+        await model.start()
+        source.hear("leamos Romanos 5:8 por favor hermanos", final: true)
+        source.hear("ahora Juan 5:7 por favor hermanos")
+        model.remove(try #require(model.selectedID))
+        #expect(model.selected == nil, "doesn't jump to another verse")
+        source.hear("ahora Juan 5:7 por favor hermanos míos", final: true)
+        model.stop()
+        #expect(model.verses.map(\.citation.displayShort) == ["Romanos 5:8"])
+        #expect(saved.talks.last?.verses.count == 1)
+    }
+
+    @Test func suggestsOnlyBooksThatHaveTheChapter() {
+        func names(_ c: ScriptureCitation) -> [String] { PassagePicker.similarBooks(to: c).map(\.name) }
+        #expect(names(citation(43, "Juan", 5, 7)) == ["1 Juan"])
+        #expect(names(citation(43, "Juan", 1, 1)) == ["1 Juan", "2 Juan", "3 Juan"])
+        #expect(names(citation(46, "1 Corintios", 13, 4)) == ["2 Corintios"])
+        #expect(names(citation(45, "Romanos", 5, 8)).isEmpty)
+    }
+
+    @Test func detailsAreSavedWithTheTalk() async {
+        let source = Source()
+        let (model, saved) = recording(source)
+        model.setDetails(.init(title: "Tema", speaker: "Orador"))
+        #expect(saved.talks.isEmpty, "nothing heard yet")
+        await model.start()
+        source.hear("buenos días", final: true)
+        #expect(saved.talks.last?.title == "Tema")
+        #expect(saved.talks.last?.speaker == "Orador")
+        #expect(model.transcript.map(\.text) == ["buenos días"])
+    }
+
     // MARK: Record
 
     private final class Saved { var talks: [HeardTalk] = [] }
@@ -163,6 +229,16 @@ struct ListeningViewModelTests {
         #expect(saved.talks.last?.transcript.map(\.text) == ["buenos días hermanos", "leamos Juan 3:16"])
         #expect(saved.talks.last?.verses.count == 1)
         #expect(Set(saved.talks.map(\.id)).count == 1, "always the same talk")
+    }
+
+    @Test func strayPunctuationGoesBackToItsSentence() async {
+        let source = Source()
+        let model = make(source)
+        await model.start()
+        source.hear("buenos días", final: true)
+        source.hear(". Hoy hablaremos", final: true)
+        source.hear(" .", final: true)
+        #expect(model.transcript.map(\.text) == ["buenos días.", "Hoy hablaremos."])
     }
 
     @Test func nothingHeardIsNothingSaved() async {

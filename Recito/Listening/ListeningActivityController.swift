@@ -8,6 +8,7 @@
 
 import ActivityKit
 import Foundation
+import os
 
 @MainActor
 final class ListeningActivityController {
@@ -16,22 +17,30 @@ final class ListeningActivityController {
     /// ActivityKit allows 4 KB per update; this leaves room for the rest.
     nonisolated static let maxPassageBytes = 2400
 
-    /// Updates run one after another so an older verse can't land last.
-    private var queue: Task<Void, Never>?
+    private nonisolated static let log = Logger(subsystem: "com.moisesvargas.Recito", category: "liveActivity")
+
     private var current: Any?
+    /// Stops when the activity does; typed `Any` for the same reason as `current`.
+    private var sender: Any?
 
     /// `nil` takes it down.
     func show(_ status: ListeningStatus?, bible: BibleLibrary) {
         guard #available(iOS 16.1, *) else { return }
         guard let status else { return end() }
         let state = Self.state(for: status, passage: status.verse.flatMap { bible.passage(for: $0.citation) })
-        if let activity = current as? Activity<ListeningActivityAttributes>, activity.activityState == .active {
-            enqueue { await activity.update(using: state) }
+        if (current as? Activity<ListeningActivityAttributes>)?.activityState == .active {
+            (sender as? LatestValueSender<ListeningActivityAttributes.ContentState>)?.send(state)
         } else if status.isListening {
             // Refused when the person turned Live Activities off; nothing to do.
-            current = try? Activity.request(
-                attributes: ListeningActivityAttributes(startedAt: status.startedAt), contentState: state
-            )
+            do {
+                let activity = try Activity.request(
+                    attributes: ListeningActivityAttributes(startedAt: status.startedAt), contentState: state
+                )
+                current = activity
+                sender = Self.sender(for: activity)
+            } catch {
+                Self.log.notice("Not started: \(error.localizedDescription, privacy: .public)")
+            }
         }
     }
 
@@ -39,23 +48,31 @@ final class ListeningActivityController {
     func removeLeftovers() {
         guard #available(iOS 16.1, *) else { return }
         for activity in Activity<ListeningActivityAttributes>.activities {
-            enqueue { await activity.end(dismissalPolicy: .immediate) }
+            Task { await activity.end(dismissalPolicy: .immediate) }
         }
     }
 
     @available(iOS 16.1, *)
     private func end() {
         guard let activity = current as? Activity<ListeningActivityAttributes> else { return }
+        (sender as? LatestValueSender<ListeningActivityAttributes.ContentState>)?.cancel()
+        sender = nil
         current = nil
-        enqueue { await activity.end(dismissalPolicy: .immediate) }
+        Task { await activity.end(dismissalPolicy: .immediate) }
     }
 
-    private func enqueue(_ work: @escaping @MainActor () async -> Void) {
-        let previous = queue
-        queue = Task {
-            await previous?.value
-            await work()
-        }
+    /// iOS can refuse an update from the background without saying so, so each
+    /// one is checked and sent again until it shows.
+    @available(iOS 16.1, *)
+    private static func sender(
+        for activity: Activity<ListeningActivityAttributes>
+    ) -> LatestValueSender<ListeningActivityAttributes.ContentState> {
+        LatestValueSender(
+            deliver: { await activity.update(using: $0) },
+            // Dismissed by the person: nothing left to deliver to.
+            isDelivered: { activity.activityState != .active || activity.contentState == $0 },
+            onRetry: { log.notice("Update not showing; retry \($0, privacy: .public)") }
+        )
     }
 
     @available(iOS 16.1, *)

@@ -17,6 +17,12 @@ extension AXID {
         static let transcript = "heard.transcript"
         static let noteField = "heard.noteField"
         static let noteSave = "heard.noteSave"
+        static let editDetails = "heard.editDetails"
+        static let detailsTitle = "heard.details.title"
+        static let detailsSpeaker = "heard.details.speaker"
+        static let detailsCongregation = "heard.details.congregation"
+        static let detailsNotes = "heard.details.notes"
+        static let detailsSave = "heard.details.save"
         static func verse(_ id: String) -> String { "heard.verse.\(id)" }
     }
 
@@ -31,6 +37,10 @@ extension AXID {
         static let moment = "listening.moment"
         static let caption = "listening.caption"
         static let notice = "listening.notice"
+        static let mode = "listening.mode"
+        static let transcript = "listening.transcript"
+        static let jumpToLive = "listening.jumpToLive"
+        static let details = "listening.details"
         static func verse(_ id: String) -> String { "listening.verse.\(id)" }
     }
 }

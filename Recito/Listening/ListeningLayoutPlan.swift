@@ -20,6 +20,9 @@ nonisolated struct ListeningLayoutPlan: Equatable {
     /// Below this height the verse text needs the room its title bar would take.
     static let headerMinHeight: CGFloat = 420
     private static let verseShare: CGFloat = 0.62
+    /// Stacked, room for the Verses/Transcript switch, one whole row and the
+    /// buttons. Only a closed iPhone Duo is short enough to need it.
+    static let listMinHeight: CGFloat = 266
 
     var showsVerseHeader: Bool { (verse?.height ?? 0) >= Self.headerMinHeight }
 
@@ -49,7 +52,7 @@ nonisolated struct ListeningLayoutPlan: Equatable {
                 list: CGRect(x: start, y: 0, width: size.width - start, height: size.height)
             )
         }
-        let split = (size.height * verseShare).rounded()
+        let split = max(size.height / 2, min(size.height * verseShare, size.height - listMinHeight)).rounded()
         return ListeningLayoutPlan(
             verse: CGRect(x: 0, y: 0, width: size.width, height: split),
             list: CGRect(x: 0, y: split, width: size.width, height: size.height - split)

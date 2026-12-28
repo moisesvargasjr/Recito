@@ -15,6 +15,8 @@ struct ListeningView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showsBibleSetup = false
     @State private var editing: HeardTalk.Moment?
+    @State private var fixing: HeardVerse?
+    @State private var editsDetails = false
     /// Called with the saved talk, if there was anything to save.
     private let onFinish: (HeardTalk.ID) -> Void
 
@@ -36,11 +38,23 @@ struct ListeningView: View {
             .background(Theme.bg.ignoresSafeArea())
             .navigationTitle("Listening")
             .navigationBarTitleDisplayMode(.inline)
+            .pinnedNavigationBar()
             .toolbar { toolbar }
         }
         .sheet(isPresented: $showsBibleSetup) { BibleSetupSheet(library: bible) }
         .sheet(item: $editing) { moment in
             NoteSheet(moment: model.moments.first { $0.id == moment.id } ?? moment) { model.setNote($0, on: moment.id) }
+        }
+        .sheet(item: $fixing) { verse in
+            PassagePicker(
+                current: verse.citation, onPick: { model.fix(verse.id, to: $0) }, onRemove: { model.remove(verse.id) }
+            )
+        }
+        .sheet(isPresented: $editsDetails) {
+            TalkDetailsSheet(
+                details: model.details, defaultTitle: HeardTalk.defaultTitle(for: model.startedAt ?? Date()),
+                onSave: model.setDetails
+            )
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AXID.Listening.root)
@@ -66,7 +80,9 @@ struct ListeningView: View {
                     if let verse = model.selected {
                         PassagePane(
                             citation: verse.citation, url: verse.url,
-                            showsHeader: plan.showsVerseHeader, onClose: model.closeVerse
+                            showsHeader: plan.showsVerseHeader,
+                            showsChapter: true, onFix: { model.fix(verse.id, to: $0) },
+                            onRemove: { model.remove(verse.id) }, onClose: model.closeVerse
                         )
                     } else {
                         ListeningStatusView(isActive: model.isActive, onBibleSetup: setupAction)
@@ -78,8 +94,10 @@ struct ListeningView: View {
             ListeningPanel(
                 model: model,
                 showsStatus: plan.verse == nil,
+                isShort: plan.list.height < ListeningPanel.shortHeight,
                 onBibleSetup: setupAction,
-                onEdit: { editing = $0 }
+                onEdit: { editing = $0 },
+                onFix: { fixing = $0 }
             )
                 .placed(in: plan.list)
         }
@@ -111,7 +129,11 @@ struct ListeningView: View {
                 Text("Listening").font(.headline)
             }
         }
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button { editsDetails = true } label: {
+                Label("Talk Details", systemImage: "info.circle")
+            }
+            .accessibilityIdentifier(AXID.Listening.details)
             Button { showsBibleSetup = true } label: {
                 Label("Bible Text", systemImage: "book")
             }
@@ -189,12 +211,22 @@ private struct ListeningPanel: View {
     @ObservedObject var model: ListeningViewModel
     /// False when the status has the other half of a folded phone.
     let showsStatus: Bool
+    /// Gives the caption's line to the list, as on a closed iPhone Duo.
+    let isShort: Bool
+    static let shortHeight: CGFloat = 280
     let onBibleSetup: (() -> Void)?
     let onEdit: (HeardTalk.Moment) -> Void
+    let onFix: (HeardVerse) -> Void
+
+    private enum Mode { case verses, transcript }
+    @State private var mode = Mode.verses
 
     var body: some View {
         VStack(spacing: 0) {
-            if !model.verses.isEmpty || !model.moments.isEmpty {
+            if model.startedAt != nil { modePicker }
+            if mode == .transcript, model.startedAt != nil {
+                LiveTranscriptView(lines: model.transcript, phrase: model.phrase)
+            } else if !model.verses.isEmpty || !model.moments.isEmpty {
                 list
             } else if showsStatus {
                 ListeningStatusView(isActive: model.isActive, onBibleSetup: onBibleSetup)
@@ -203,6 +235,18 @@ private struct ListeningPanel: View {
             }
             controls
         }
+    }
+
+    private var modePicker: some View {
+        Picker("Show", selection: $mode) {
+            Text("Verses").tag(Mode.verses)
+            Text("Transcript").tag(Mode.transcript)
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 420)
+        .padding(.horizontal, Spacing.lg)
+        .padding(.top, Spacing.sm)
+        .accessibilityIdentifier(AXID.Listening.mode)
     }
 
     private var list: some View {
@@ -215,7 +259,8 @@ private struct ListeningPanel: View {
                     }
                 }
             }
-            .padding(Spacing.lg)
+            .padding(.horizontal, Spacing.lg)
+            .padding(.vertical, isShort ? Spacing.sm : Spacing.lg)
         }
     }
 
@@ -287,6 +332,10 @@ private struct ListeningPanel: View {
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.group))
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button { onFix(verse) } label: { Label("Change Verse", systemImage: "pencil") }
+            Button(role: .destructive) { model.remove(verse.id) } label: { Label("Remove Verse", systemImage: "trash") }
+        }
         .accessibilityAddTraits(isOpen ? .isSelected : [])
         .accessibilityHint(isOpen ? "Closes the verse" : "Opens the verse")
         .accessibilityIdentifier(AXID.Listening.verse(verse.id))
@@ -300,7 +349,7 @@ private struct ListeningPanel: View {
                     .foregroundStyle(Theme.ink2)
                     .multilineTextAlignment(.center)
                     .accessibilityIdentifier(AXID.Listening.notice)
-            } else if model.isActive, !model.caption.isEmpty {
+            } else if model.isActive, !isShort, mode == .verses, !model.caption.isEmpty {
                 Text(model.caption)
                     .font(.footnote)
                     .foregroundStyle(Theme.ink2)

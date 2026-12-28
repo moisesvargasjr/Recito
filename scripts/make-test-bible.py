@@ -12,7 +12,7 @@ import zipfile
 TEXT = ("Texto de prueba para ver el tamaño de la letra en la pantalla, escrito con el largo de un "
         "versículo normal para que nadie tenga que leerlo de cerca y se vea bien desde la mesa.")
 # (book number, chapter, verses)
-CHAPTERS = [(19, 37, [7]), (43, 3, [1, 16]), (46, 13, [4, 5, 6, 7]), (58, 11, [1])]
+CHAPTERS = [(19, 37, [7]), (43, 3, range(1, 37)), (62, 3, range(1, 25)), (46, 13, range(1, 14)), (58, 11, [1])]
 
 
 def page(chapter, verses):

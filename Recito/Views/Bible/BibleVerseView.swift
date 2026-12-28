@@ -3,7 +3,8 @@
 //  Recito
 //
 //  Just the verse, as large as fits, to be read at a glance from a table. Uses
-//  the typeface and bold settings from Text & Display.
+//  the typeface and bold settings from Text & Display. Given the chapter, it
+//  shows that instead, opened at the verse, for speakers who read on.
 //
 
 import SwiftUI
@@ -11,26 +12,37 @@ import SwiftUI
 struct BibleVerseView: View {
     let citation: ScriptureCitation
     let verses: [BibleVerse]
+    /// Shown around the verse when set.
+    var chapter: [BibleVerse]?
     let url: URL?
     var smallestType: CGFloat = 20
+    var onFix: (() -> Void)?
     let onClose: () -> Void
 
+    private static let chapterSize: CGFloat = 22
     private static let sizes: [CGFloat] = [48, 42, 36, 32, 28, 25, 22, 20]
 
     @EnvironmentObject private var settings: DisplaySettings
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var colorScheme
     /// Follows the system text size on top of the size chosen to fit.
     @ScaledMetric(relativeTo: .body) private var systemScale: CGFloat = 1
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-            // Largest size that shows the whole passage; long ones scroll.
-            ViewThatFits(in: .vertical) {
-                ForEach(Self.sizes.filter { $0 >= smallestType }, id: \.self) { passage($0) }
-                ScrollView { passage(max(22, smallestType)) }
+            if let chapter {
+                ChapterScroll(verses: chapter, target: citation.verseStart) { chapterRow($0) }
+                    // A new chapter starts over instead of keeping the old position.
+                    .id("\(citation.bookCanonical) \(citation.chapter)")
+            } else {
+                // Largest size that shows the whole passage; long ones scroll.
+                ViewThatFits(in: .vertical) {
+                    ForEach(Self.sizes.filter { $0 >= smallestType }, id: \.self) { passage($0) }
+                    ScrollView { passage(max(22, smallestType)) }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(Theme.surface)
         .accessibilityElement(children: .contain)
@@ -45,6 +57,9 @@ struct BibleVerseView: View {
                 .foregroundStyle(Theme.accent)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Spacing.sm)
+            if let onFix {
+                iconButton("Change verse", symbol: "pencil", id: AXID.Bible.fix, action: onFix)
+            }
             if let url {
                 iconButton("Open in JW Library", symbol: "arrow.up.forward.app", id: AXID.Bible.openInJWLibrary) {
                     openURL(url)
@@ -68,6 +83,31 @@ struct BibleVerseView: View {
         .buttonStyle(.borderless)
         .foregroundStyle(Theme.ink2)
         .accessibilityIdentifier(id)
+    }
+
+    // MARK: - Chapter
+
+    private func chapterRow(_ verse: BibleVerse) -> some View {
+        let isCited = verses.contains { $0.number == verse.number }
+        let size = Self.chapterSize * systemScale
+        return HStack(alignment: .firstTextBaseline, spacing: Spacing.sm) {
+            Text("\(verse.number)")
+                .font(.system(size: size * 0.6, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(isCited ? Theme.accent : Theme.ink2)
+                .frame(minWidth: size * 1.1, alignment: .trailing)
+            Text(verse.text)
+                .font(Typography.reading(size: size, serif: settings.typeface.isSerif, bold: settings.boldText))
+                .foregroundStyle(Theme.ink)
+                .lineSpacing(size * 0.15)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(Spacing.sm)
+        .background(isCited ? Theme.accentSoft(colorScheme) : .clear, in: RoundedRectangle(cornerRadius: Radius.group))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isCited ? .isSelected : [])
+        .accessibilityIdentifier(isCited ? AXID.Bible.text : "")
     }
 
     private func passage(_ size: CGFloat) -> some View {

@@ -83,6 +83,12 @@ enum AXID {
         static let transcript = "heard.transcript"
         static let noteField = "heard.noteField"
         static let noteSave = "heard.noteSave"
+        static let editDetails = "heard.editDetails"
+        static let detailsTitle = "heard.details.title"
+        static let detailsSpeaker = "heard.details.speaker"
+        static let detailsCongregation = "heard.details.congregation"
+        static let detailsNotes = "heard.details.notes"
+        static let detailsSave = "heard.details.save"
         static func verse(_ id: String) -> String { "heard.verse.\(id)" }
     }
 
@@ -97,6 +103,10 @@ enum AXID {
         static let moment = "listening.moment"
         static let caption = "listening.caption"
         static let notice = "listening.notice"
+        static let mode = "listening.mode"
+        static let transcript = "listening.transcript"
+        static let jumpToLive = "listening.jumpToLive"
+        static let details = "listening.details"
         static func verse(_ id: String) -> String { "listening.verse.\(id)" }
     }
 
@@ -105,6 +115,7 @@ enum AXID {
         static let text = "bible.verse.text"
         static let openInJWLibrary = "bible.verse.openInJWLibrary"
         static let close = "bible.verse.close"
+        static let fix = "bible.verse.fix"
         static let setupHint = "bible.setupHint"
         static let setupButton = "bible.setupButton"
         static let setup = "bible.setup"
@@ -112,6 +123,16 @@ enum AXID {
         static let choose = "bible.setup.choose"
         static let remove = "bible.setup.remove"
         static let done = "bible.setup.done"
+    }
+
+    enum PassagePicker {
+        static let root = "passagePicker.root"
+        static let cancel = "passagePicker.cancel"
+        static let remove = "passagePicker.remove"
+        static func suggestion(_ book: Int) -> String { "passagePicker.suggestion.\(book)" }
+        static func book(_ book: Int) -> String { "passagePicker.book.\(book)" }
+        static func chapter(_ number: Int) -> String { "passagePicker.chapter.\(number)" }
+        static func verse(_ number: Int) -> String { "passagePicker.verse.\(number)" }
     }
 
     enum Pacing {

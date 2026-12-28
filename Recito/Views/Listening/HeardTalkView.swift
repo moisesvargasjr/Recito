@@ -14,8 +14,7 @@ struct HeardTalkView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var openVerse: HeardVerse?
     @State private var editing: HeardTalk.Moment?
-    @State private var isRenaming = false
-    @State private var newTitle = ""
+    @State private var editsDetails = false
     @State private var confirmsDelete = false
 
     var body: some View {
@@ -62,26 +61,27 @@ struct HeardTalkView: View {
                 ShareLink(item: talk.shareText)
                     .accessibilityIdentifier(AXID.Heard.share)
                 Menu {
-                    Button {
-                        newTitle = talk.title
-                        isRenaming = true
-                    } label: { Label("Rename", systemImage: "pencil") }
+                    Button { editsDetails = true } label: { Label("Edit Details", systemImage: "pencil") }
+                        .accessibilityIdentifier(AXID.Heard.editDetails)
                     Button(role: .destructive) { confirmsDelete = true } label: { Label("Delete", systemImage: "trash") }
                 } label: { Label("More", systemImage: "ellipsis.circle") }
                     .accessibilityIdentifier(AXID.Heard.more)
             }
         }
         .sheet(item: $openVerse) { verse in
-            PassagePane(citation: verse.citation, url: verse.url, onClose: { openVerse = nil })
+            PassagePane(
+                citation: verse.citation, url: verse.url, showsChapter: true,
+                onFix: { fix(verse, to: $0) }, onRemove: { remove(verse) }, onClose: { openVerse = nil }
+            )
                 .presentationDetents([.medium, .large])
         }
         .sheet(item: $editing) { moment in
             NoteSheet(moment: moment) { save(note: $0, on: moment.id) }
         }
-        .alert("Rename", isPresented: $isRenaming) {
-            TextField("Title", text: $newTitle)
-            Button("Cancel", role: .cancel) {}
-            Button("Save") { rename() }
+        .sheet(isPresented: $editsDetails) {
+            TalkDetailsSheet(details: talk.details, defaultTitle: talk.title) { details in
+                if let talk = store.talk(with: talkID) { store.save(talk.with(details)) }
+            }
         }
         .confirmationDialog("Delete “\(talk.title)”?", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { store.delete(talkID) }
@@ -107,9 +107,15 @@ struct HeardTalkView: View {
                 .foregroundStyle(Theme.ink)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(AXID.Heard.title)
+            if let byline = talk.byline {
+                Text(byline).font(.headline).foregroundStyle(Theme.ink2)
+            }
             Text(subtitle(talk))
                 .font(.subheadline)
                 .foregroundStyle(Theme.ink2)
+            if let notes = talk.notes {
+                Text(notes).font(.body).foregroundStyle(Theme.ink).padding(.top, Spacing.sm)
+            }
         }
         if !talk.moments.isEmpty { section("Marks") { ForEach(talk.moments, content: momentRow) } }
     }
@@ -171,6 +177,9 @@ struct HeardTalkView: View {
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Radius.group))
                 }
                 .buttonStyle(.plain)
+                .contextMenu {
+                    Button(role: .destructive) { remove(verse) } label: { Label("Remove Verse", systemImage: "trash") }
+                }
                 .accessibilityIdentifier(AXID.Heard.verse(verse.id))
             }
         }
@@ -210,10 +219,17 @@ struct HeardTalkView: View {
         store.save(talk)
     }
 
-    private func rename() {
-        let title = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, var talk = store.talk(with: talkID) else { return }
-        talk.title = title
+    private func remove(_ verse: HeardVerse) {
+        guard var talk = store.talk(with: talkID) else { return }
+        talk.verses.removeAll { $0.id == verse.id }
+        openVerse = nil
         store.save(talk)
+    }
+
+    private func fix(_ verse: HeardVerse, to citation: ScriptureCitation) {
+        guard var talk = store.talk(with: talkID), let index = talk.verses.firstIndex(where: { $0.id == verse.id }) else { return }
+        talk.verses[index] = verse.moved(to: citation)
+        store.save(talk)
+        openVerse = talk.verses[index]
     }
 }

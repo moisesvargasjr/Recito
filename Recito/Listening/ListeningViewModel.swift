@@ -22,6 +22,10 @@ final class ListeningViewModel: ObservableObject {
     @Published private(set) var caption = ""
     @Published private(set) var notice: String?
     @Published private(set) var startedAt: Date?
+    @Published private(set) var transcript: [HeardTalk.Line] = []
+    /// The phrase still being recognized.
+    @Published private(set) var phrase = ""
+    @Published private(set) var details = HeardTalk.Details()
 
     /// Spanish talks only for now; the detector knows Spanish references.
     static let localeIdentifier = "es-US"
@@ -44,12 +48,14 @@ final class ListeningViewModel: ObservableObject {
     private let talkID = UUID()
     private var tracker = LiveReferenceTracker()
     private var source: TranscriptReporting?
-    private var transcript: [HeardTalk.Line] = []
-    /// The phrase still being recognized, and when it began.
-    private var phrase = ""
+    /// When the current phrase began.
     private var phraseStart: TimeInterval?
     /// Tail of the settled words, enough for a quote.
     private var recentWords: [String] = []
+    /// Verses fixed by hand, by card. The recognizer no longer has a say in them.
+    private var fixed: [String: HeardVerse] = [:]
+    /// Cards removed by hand; the recognizer can't bring them back.
+    private var removed: Set<String> = []
     private var pauseTimer: Cancellable?
     private var quoteTimers: [UUID: Cancellable] = [:]
     /// Bumped by start and stop, so a start that finishes late is ignored.
@@ -85,7 +91,7 @@ final class ListeningViewModel: ObservableObject {
             verses: verses,
             moments: moments,
             transcript: transcript
-        )
+        ).with(details)
         return talk.isEmpty ? nil : talk
     }
 
@@ -230,6 +236,37 @@ final class ListeningViewModel: ObservableObject {
         reportStatus()
     }
 
+    /// The recognizer got it wrong; show this passage instead.
+    func fix(_ id: String, to citation: ScriptureCitation) {
+        guard let index = verses.firstIndex(where: { $0.id == id }) else { return }
+        let wrong = verses[index].citation
+        let right = verses[index].moved(to: citation, linker: linker)
+        fixed[id] = right
+        verses[index] = right
+        if let from = BibleBookCatalog.bookNumber(for: wrong.bookCanonical),
+           let to = BibleBookCatalog.bookNumber(for: citation.bookCanonical) {
+            tracker.moveContext(from: (from, wrong.chapter), to: (to, citation.chapter))
+        }
+        saveRecord()
+        reportStatus()
+    }
+
+    /// It was never said, or isn't worth keeping.
+    func remove(_ id: String) {
+        guard verses.contains(where: { $0.id == id }) else { return }
+        removed.insert(id)
+        fixed[id] = nil
+        verses.removeAll { $0.id == id }
+        if selectedID == id { selectedID = nil }
+        saveRecord()
+        reportStatus()
+    }
+
+    func setDetails(_ details: HeardTalk.Details) {
+        self.details = details
+        saveRecord()
+    }
+
     /// Close the open verse; the next one heard opens again.
     func closeVerse() { selectedID = nil }
 
@@ -255,7 +292,15 @@ final class ListeningViewModel: ObservableObject {
 
     /// Moves the current phrase into the transcript.
     private func settlePhrase() {
-        let text = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        var text = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        // The recognizer often puts a sentence's "." at the start of the next phrase.
+        let stray = text.prefix { ".,;:".contains($0) }
+        if !stray.isEmpty {
+            text = text.dropFirst(stray.count).trimmingCharacters(in: .whitespaces)
+            if let last = transcript.popLast() {
+                transcript.append(HeardTalk.Line(time: last.time, text: last.text + stray))
+            }
+        }
         if !text.isEmpty { transcript.append(HeardTalk.Line(time: phraseStart ?? elapsed, text: text)) }
         recentWords = words(limit: Self.quoteWords)
         phrase = ""
@@ -276,9 +321,14 @@ final class ListeningViewModel: ObservableObject {
         let known = Set(verses.map(\.id))
         // Keep each card's original time while its phrase is being refined.
         let heardAt = Dictionary(uniqueKeysWithValues: verses.map { ($0.id, $0.heardAt) })
-        let cards = HeardVerse.cards(from: tracker.references, linker: linker).map { card in
-            HeardVerse(id: card.id, citation: card.citation, url: card.url, heardAt: heardAt[card.id] ?? card.heardAt)
+        let heard = HeardVerse.cards(from: tracker.references, linker: linker).filter { !removed.contains($0.id) }.map { card in
+            fixed[card.id]
+                ?? HeardVerse(id: card.id, citation: card.citation, url: card.url, heardAt: heardAt[card.id] ?? card.heardAt)
         }
+        // A fixed verse stays even if the recognizer takes the original back.
+        let heardIDs = Set(heard.map(\.id))
+        let kept = fixed.values.filter { !heardIDs.contains($0.id) }
+        let cards = kept.isEmpty ? heard : (heard + kept).sorted { $0.heardAt < $1.heardAt }
         guard cards != verses else { return }
         verses = cards
         if let newest = cards.last(where: { !known.contains($0.id) }) {

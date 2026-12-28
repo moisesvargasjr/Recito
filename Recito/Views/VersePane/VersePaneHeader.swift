@@ -13,6 +13,7 @@ struct VersePaneHeader: View {
     let title: String
     let canOpenInJWLibrary: Bool
     let onOpenInJWLibrary: () -> Void
+    var onFix: (() -> Void)?
     let onDone: () -> Void
 
     var body: some View {
@@ -20,18 +21,21 @@ struct VersePaneHeader: View {
             HStack(spacing: Spacing.md) {
                 titleText
                 Spacer(minLength: Spacing.sm)
+                fixButton
                 openButton(iconOnly: false)
                 doneButton
             }
             HStack(spacing: Spacing.sm) {
                 titleText
                 Spacer(minLength: Spacing.xs)
+                fixButton
                 openButton(iconOnly: true)
                 doneButton
             }
             VStack(alignment: .leading, spacing: Spacing.sm) {
                 titleText
                 HStack(spacing: Spacing.sm) {
+                    fixButton
                     openButton(iconOnly: true)
                     Spacer(minLength: 0)
                     doneButton
@@ -50,6 +54,19 @@ struct VersePaneHeader: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier(AXID.VersePane.title)
+    }
+
+    @ViewBuilder private var fixButton: some View {
+        if let onFix {
+            Button(action: onFix) {
+                Label("Change verse", systemImage: "pencil")
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: Spacing.hitTarget, minHeight: Spacing.hitTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier(AXID.Bible.fix)
+        }
     }
 
     @ViewBuilder private func openButton(iconOnly: Bool) -> some View {

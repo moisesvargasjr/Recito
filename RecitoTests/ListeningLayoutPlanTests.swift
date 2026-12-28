@@ -32,6 +32,11 @@ struct ListeningLayoutPlanTests {
         #expect(!plan(382, 560).showsVerseHeader, "iPhone Duo cover")
     }
 
+    @Test func shortWindowsKeepRoomForARow() {
+        #expect(plan(382, 621).list.height == 266, "iPhone Duo cover")
+        #expect(plan(382, 480).list.height == 240, "never more than half")
+    }
+
     @Test func landscapePhoneIsSideBySide() throws {
         let p = plan(760, 330)
         let verse = try #require(p.verse)

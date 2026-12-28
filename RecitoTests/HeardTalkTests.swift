@@ -52,6 +52,21 @@ struct HeardTalkTests {
         }
     }
 
+    @Test func detailsAreKeptSearchedAndShared() {
+        let heard = talk().with(.init(title: " ", speaker: " Orador Ejemplo ", congregation: "Norte", notes: "Visita"))
+        #expect(heard.title == "Sunday morning", "a blank title keeps the old one")
+        #expect(heard.byline == "Orador Ejemplo · Norte")
+        for query in ["ejemplo", "norte", "visita"] { #expect(heard.matches(query)) }
+        for part in ["Orador Ejemplo · Norte", "NOTES\nVisita"] { #expect(heard.shareText.contains(part)) }
+        #expect(heard.with(.init(title: "Otro")).byline == nil)
+    }
+
+    @Test func talksSavedBeforeDetailsStillOpen() throws {
+        let data = try JSONEncoder().encode(talk())
+        #expect(!String(decoding: data, as: UTF8.self).contains("speaker"), "absent, as in older files")
+        #expect(try JSONDecoder().decode(HeardTalk.self, from: data).speaker == nil)
+    }
+
     @Test func elapsedTimes() {
         #expect(TimeFormat.elapsed(7.9) == "0:07")
         #expect(TimeFormat.elapsed(1458) == "24:18")

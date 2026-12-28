@@ -22,6 +22,20 @@ struct SpokenReferenceDetectorTests {
         ("como dice Salmo 83:18", "Salmos 83:18"),
         ("Judas 3 dice", "Judas 1:3"),
         ("Hechos capítulo cuatro versículo veinte", "Hechos 4:20"),
+        ("primera de Juan cinco siete", "1 Juan 5:7"),
+        ("1ª de Juan 5:7", "1 Juan 5:7"),
+        ("1.ª de Juan 5:7", "1 Juan 5:7"),
+        ("1ra de Juan 5:7", "1 Juan 5:7"),
+        ("1era de Juan 5 7", "1 Juan 5:7"),
+        ("Abran Pedro 2, 1ria Pedro 2.9.", "1 Pedro 2:9"),
+        ("Juan 173 dice", "Juan 17:3"),
+        ("2da de Pedro 3:9", "2 Pedro 3:9"),
+        ("la primera carta del apóstol Juan capítulo 5 versículo 7", "1 Juan 5:7"),
+        ("Juan tres dieciséis", "Juan 3:16"),
+        ("Salmo treinta y siete once", "Salmos 37:11"),
+        ("Salmo ciento diecinueve ciento cinco", "Salmos 119:105"),
+        ("Isaías cuarenta y uno diez", "Isaías 41:10"),
+        ("Mateo 5 versículos treinta y treinta y uno", "Mateo 5:30, 31"),
     ])
     func spokenForms(text: String, expected: String) {
         #expect(detect(text) == [expected])
@@ -32,6 +46,9 @@ struct SpokenReferenceDetectorTests {
         "gasté 300, 400 dólares, éramos 40 hermanos",
         "los hechos son claros, dos veces",
         "versículo 10",
+        "Juan dos veces lo dijo",
+        "Judas tres hermanos vinieron",
+        "Daniel mil novecientos catorce",
     ])
     func ordinaryNumbersAreNotVerses(text: String) {
         #expect(detect(text).isEmpty)
@@ -60,6 +77,35 @@ struct SpokenReferenceDetectorTests {
     @Test func verseNumberIsNotTheNextBooksOrdinal() {
         #expect(detect("Juan 3:16 y Juan 17:3 Juan 14:6") == ["Juan 3:16", "Juan 17:3", "Juan 14:6"])
         #expect(detect("Romanos 5:8 y luego 1 Juan 4:8") == ["Romanos 5:8", "1 Juan 4:8"])
+    }
+
+    @Test func impossibleVersesAreRepairedOrDropped() {
+        #expect(detect("abran Filipenses cuatro", "46") == ["Filipenses 4:6"])
+        #expect(detect("Filipenses 4:6, repito, Filipenses 4 46") == ["Filipenses 4:6"], "not a second verse")
+        #expect(detect("Filipenses 4:57").isEmpty)
+        #expect(detect("Filipenses 4 22 al 40") == ["Filipenses 4:22"])
+    }
+
+    @Test func verseCountsCoverTheBible() {
+        #expect(SpokenReferenceDetector.catalog.allSatisfy { book in
+            VerseCounts.count(book: book.number, chapter: book.chapters) != nil
+                && VerseCounts.count(book: book.number, chapter: book.chapters + 1) == nil
+        })
+        #expect(VerseCounts.count(book: 19, chapter: 119) == 176)
+        #expect(VerseCounts.count(book: 67, chapter: 1) == nil)
+    }
+
+    @Test func ordinalInOrdinarySpeechIsNotABook() {
+        #expect(detect("la primera vez que leímos Juan 3:16") == ["Juan 3:16"])
+    }
+
+    @Test func correctionMovesTheContext() {
+        var detector = SpokenReferenceDetector()
+        _ = detector.add("Juan 5:7", at: 0, holdback: 0)
+        detector.moveContext(from: (43, 5), to: (62, 5), at: 1)
+        #expect(detector.add("versículo 9", at: 5, holdback: 0).map(\.display) == ["1 Juan 5:9"])
+        #expect(detector.add("Juan 3 versículo 16", at: 6, holdback: 0).map(\.display) == ["Juan 3:16"], "another chapter")
+        #expect(detector.add("Juan 5:24", at: 7, holdback: 0).map(\.display) == ["Juan 5:24"], "named in full")
     }
 
     @Test func contextExpires() {
