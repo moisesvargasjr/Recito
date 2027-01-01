@@ -16,7 +16,12 @@ final class LiveActivityUITests: RecitoUITestCase {
         application.launch()
         app = application
         ControlLookup.find(in: app, id: AXID.Listening.open, label: "Listen").tap()
-        app.buttons[AXID.Listening.toggle].tap()
+        // The screen is still sliding up; a tap now would miss the button.
+        let toggle = app.buttons[AXID.Listening.toggle]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10))
+        var last = CGRect.null
+        waitUntil(timeout: 5) { defer { last = toggle.frame }; return toggle.isHittable && toggle.frame == last }
+        toggle.tap()
         XCTAssertTrue(app.buttons[AXID.Listening.verse("43.3.16#1")].waitForExistence(timeout: 30))
         waitUntil(timeout: 3) { false }
 
