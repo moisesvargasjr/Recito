@@ -48,8 +48,11 @@ final class ListeningUITests: RecitoUITestCase {
         wait(for: field, "exists == false")
         finish.tap()
         XCTAssertTrue(app.staticTexts[AXID.Heard.title].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons[AXID.Heard.verse("43.3.16#1")].exists)
         XCTAssertTrue(app.buttons.matching(identifier: AXID.Heard.moment).count == 2)
+        // On an iPhone SE the verses can start below the fold, where they aren't built yet.
+        let savedVerse = app.buttons[AXID.Heard.verse("43.3.16#1")]
+        if !savedVerse.waitForExistence(timeout: 5) { app.swipeUp() }
+        XCTAssertTrue(savedVerse.waitForExistence(timeout: 5), "the verse is saved with the talk")
         settle()
         screenshot("listening-saved")
 

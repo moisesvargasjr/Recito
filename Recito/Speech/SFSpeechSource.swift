@@ -29,7 +29,16 @@ final class SFSpeechSource: TranscriptReporting {
     private var onWord: ((RecognizedWord) -> Void)?
     private var onError: ((String) -> Void)?
 
-    enum SpeechError: Error { case unavailable }
+    enum SpeechError: LocalizedError {
+        case unavailable, needsServer
+
+        var errorDescription: String? {
+            switch self {
+            case .unavailable: "Speech recognition isn't available right now."
+            case .needsServer: "This device can't recognize this language without sending audio to Apple."
+            }
+        }
+    }
 
     var isAvailable: Bool {
         guard let recognizer = SFSpeechRecognizer() else { return false }
@@ -77,6 +86,8 @@ final class SFSpeechSource: TranscriptReporting {
             await MainActor.run { onError("Recognizer for \(localeIdentifier) isn't available right now.") }
             throw SpeechError.unavailable
         }
+        // Without an on-device model the system would send the audio to Apple.
+        guard recognizer.supportsOnDeviceRecognition else { throw SpeechError.needsServer }
         self.recognizer = recognizer
         self.onWord = onWord
         self.onError = onError
@@ -107,7 +118,7 @@ final class SFSpeechSource: TranscriptReporting {
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
-        request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
+        request.requiresOnDeviceRecognition = true
         self.request = request
         emittedWordCount = 0
         partialText = ""
