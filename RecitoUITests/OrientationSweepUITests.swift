@@ -44,8 +44,8 @@ final class OrientationSweepUITests: RecitoUITestCase {
         sweep { _ in
             XCTAssertTrue(library.card(1).waitForExistence(timeout: 10))
             check([
-                ("Import tile", library.importTile),
-                ("Import button", library.importButton),
+                ("Listen", library.listenDoor),
+                ("Speak", library.speakDoor),
                 ("Text & Display", library.settingsButton),
                 ("Overflow", library.overflow),
             ])
@@ -81,7 +81,7 @@ final class OrientationSweepUITests: RecitoUITestCase {
     }
 
     func testVersePaneSheetSweep() {
-        launchScriptReader(scripture: .inRecito)
+        launchScriptReader(scripture: .webPage)
         reader.cueChip.tap()
         XCTAssertTrue(reader.versePane.waitForExistence(timeout: 10))
         sweep { _ in

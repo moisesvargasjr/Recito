@@ -12,7 +12,10 @@ import Foundation
 import Speech
 import AVFoundation
 
-final class SFSpeechSource: SpeechSource {
+final class SFSpeechSource: TranscriptReporting {
+    var onTranscript: ((TranscriptUpdate) -> Void)?
+    /// Latest partial text of the current request, in case it ends in an error.
+    private var partialText = ""
     private let audioEngine = AVAudioEngine()
     private var recognizer: SFSpeechRecognizer?
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -107,6 +110,7 @@ final class SFSpeechSource: SpeechSource {
         request.requiresOnDeviceRecognition = recognizer.supportsOnDeviceRecognition
         self.request = request
         emittedWordCount = 0
+        partialText = ""
 
         task = recognizer.recognitionTask(with: request) { [weak self] result, error in
             guard let self else { return }
@@ -124,6 +128,7 @@ final class SFSpeechSource: SpeechSource {
             }
 
             let finished = (result?.isFinal ?? false) || error != nil
+            self.reportTranscript(result?.bestTranscription.formattedString, finished: finished)
             guard finished else { return }
 
             if let error, self.active {
@@ -137,6 +142,15 @@ final class SFSpeechSource: SpeechSource {
                 self.beginTask()
             }
         }
+    }
+
+    /// A request that ends in an error never sends a final result, so its last
+    /// partial text is reported as final instead of being lost.
+    private func reportTranscript(_ text: String?, finished: Bool) {
+        if let text { partialText = text }
+        guard let report = onTranscript, !partialText.isEmpty else { return }
+        let update = TranscriptUpdate(text: partialText, isFinal: finished)
+        DispatchQueue.main.async { report(update) }
     }
 
     /// Rough normalized (0–1) mic level from a buffer's peak amplitude.

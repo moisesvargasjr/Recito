@@ -40,6 +40,7 @@ struct CueChip: View {
             .padding(.horizontal, Spacing.md)
             .frame(minHeight: Spacing.hitTarget)
             .background(Theme.accentSoft(colorScheme), in: Capsule())
+            .background(Theme.surface, in: Capsule())
             .overlay(Capsule().strokeBorder(Theme.accent, lineWidth: 1))
             .contentShape(Capsule())
         }

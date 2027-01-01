@@ -80,10 +80,6 @@ enum LayoutMetrics {
         return kind == .edit ? 220 : 160
     }
 
-    static func cardMinHeight(isCompactHeight: Bool) -> CGFloat {
-        isCompactHeight ? 200 : 230
-    }
-
     // MARK: Insets
 
     /// Per-edge max of current and previous insets so transient bar hiding

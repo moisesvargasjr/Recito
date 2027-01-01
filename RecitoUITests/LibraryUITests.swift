@@ -10,7 +10,8 @@ final class LibraryUITests: RecitoUITestCase {
     func testSeededCardsAreVisible() {
         launch(seed: .many)
         library.waitForLoad()
-        assertHittable(library.importTile, "import tile")
+        assertHittable(library.listenDoor, "Listen door")
+        assertHittable(library.speakDoor, "Speak door")
         assertHittable(library.card(1), "first card")
         XCTAssertGreaterThanOrEqual(library.cardCount, 2)
         screenshot()
@@ -34,11 +35,10 @@ final class LibraryUITests: RecitoUITestCase {
         launch(seed: .many)
         library.waitForLoad()
         library.search("zzzzqqq")
-        assertHittable(library.emptyStateImport, "empty-state Import")
         XCTAssertTrue(library.emptyState.waitForExistence(timeout: 2), "library.emptyState exposed")
     }
 
-    func testImportButtonOpensSheet() {
+    func testSpeakDoorOffersImport() {
         launch(seed: .samples)
         library.waitForLoad()
         let sheet = library.openImport()
@@ -46,11 +46,13 @@ final class LibraryUITests: RecitoUITestCase {
         assertHittable(sheet.cancel, "Import Cancel")
     }
 
-    func testImportTileOpensSheet() {
+    func testFilterSeparatesHeardFromMine() {
         launch(seed: .samples)
         library.waitForLoad()
-        library.importTile.tap()
-        XCTAssertTrue(ImportSheetScreen(app: app).waitForLoad())
+        app.buttons["Heard"].firstMatch.tap()
+        XCTAssertTrue(library.emptyState.waitForExistence(timeout: 5), "nothing heard yet")
+        app.buttons["Mine"].firstMatch.tap()
+        XCTAssertTrue(library.card(1).waitForExistence(timeout: 5))
     }
 
     func testTextAndDisplayOpens() {
@@ -112,10 +114,8 @@ final class LibraryUITests: RecitoUITestCase {
             return XCTFail("grid has no columns diagnostic: \(values)")
         }
         switch displayKind {
-        case .outer: XCTAssertEqual(columns, 2, "cover display shows 2 columns")
-        case .inner:
-            XCTAssertEqual(columns % 2, 0, "inner display uses an even column count")
-            XCTAssertGreaterThanOrEqual(columns, 2)
+        case .outer: XCTAssertEqual(columns, 1, "cover display shows 1 column")
+        case .inner: XCTAssertEqual(columns, 2, "inner display shows 2 columns")
         }
         screenshot()
     }

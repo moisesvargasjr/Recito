@@ -86,7 +86,7 @@ struct TextDisplaySheetScreen {
         done.tap()
     }
 
-    /// Chooses "JW Library app" or "In Recito" through the menu picker.
+    /// Chooses a `ScriptureDestinationOption` label through the menu picker.
     func chooseScriptureDestination(_ option: String) {
         revealScripturePicker()
         scripturePicker.tap()

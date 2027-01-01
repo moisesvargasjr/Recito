@@ -34,7 +34,7 @@ struct OutlineReaderView: View {
             }
             .padding(.leading, viewport.insets.leading)
             .padding(.trailing, viewport.insets.trailing)
-            ReaderOverlays(vm: vm, insets: viewport.insets,
+            ReaderOverlays(vm: vm, viewport: viewport,
                            showsPaceAndCue: showsPaceAndCue,
                            onOpenScripture: onOpenScripture)
         }

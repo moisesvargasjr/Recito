@@ -31,12 +31,18 @@ enum AppTheme: String, CaseIterable, Identifiable {
 }
 
 /// Where a tapped (or auto-opened) scripture goes: hand off to the JW Library
-/// app — the original behavior and the default — or show the jw.org verse in
-/// Recito's own pane beside the script.
+/// app — the original behavior and the default — or stay beside the script, as
+/// plain text from the Bible on this device or as the verse's jw.org page.
 enum ScriptureDestination: String, CaseIterable, Identifiable {
-    case jwLibrary, inApp
+    case jwLibrary, bibleText, inApp
     var id: String { rawValue }
-    var label: String { self == .jwLibrary ? "JW Library app" : "In Recito" }
+    var label: String {
+        switch self {
+        case .jwLibrary: return "JW Library app"
+        case .bibleText: return "Bible text"
+        case .inApp: return "jw.org page"
+        }
+    }
 }
 
 final class DisplaySettings: ObservableObject {

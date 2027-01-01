@@ -10,7 +10,9 @@ import SwiftUI
 
 struct TextDisplaySheet: View {
     @EnvironmentObject private var settings: DisplaySettings
+    @EnvironmentObject private var bible: BibleLibrary
     @Environment(\.dismiss) private var dismiss
+    @State private var showsBibleSetup = false
 
     var body: some View {
         NavigationStack {
@@ -42,6 +44,7 @@ struct TextDisplaySheet: View {
             }
         }
         .adaptiveSheetDetents(initial: .large)
+        .sheet(isPresented: $showsBibleSetup) { BibleSetupSheet(library: bible) }
     }
 
     // MARK: - Sections
@@ -108,10 +111,34 @@ struct TextDisplaySheet: View {
             }
             .pickerStyle(.menu)
             .accessibilityIdentifier(AXID.Text.scriptureDestination)
+
+            if settings.scriptureDestination == .bibleText {
+                Button { showsBibleSetup = true } label: {
+                    HStack {
+                        Text(bible.isInstalled ? "Bible text" : "Set Up Bible Text")
+                        Spacer()
+                        if bible.isInstalled { Text("Ready").foregroundStyle(Theme.ink2) }
+                    }
+                }
+                .accessibilityIdentifier(AXID.Bible.setupButton)
+            }
         } header: {
             Text("Scriptures")
         } footer: {
-            Text("JW Library app works offline with your notes. In Recito shows the jw.org verse beside your script and needs internet.")
+            Text(scriptureFooter)
+        }
+    }
+
+    private var scriptureFooter: String {
+        switch settings.scriptureDestination {
+        case .jwLibrary:
+            return "Leaves Recito and opens the verse in JW Library, with your notes. Works offline."
+        case .bibleText where bible.isInstalled:
+            return "Shows just the verse beside your script, in large type. In Spanish, and works offline."
+        case .bibleText:
+            return "Shows just the verse beside your script, in large type and in Spanish. Until you set it up, verses open as jw.org pages."
+        case .inApp:
+            return "Shows the verse's jw.org page beside your script. Needs internet."
         }
     }
 
@@ -162,5 +189,6 @@ struct TextDisplaySheet: View {
 #Preview("Accessibility XXXL") {
     TextDisplaySheet()
         .environmentObject(DisplaySettings())
+        .environmentObject(BibleLibrary())
         .environment(\.dynamicTypeSize, .accessibility3)
 }

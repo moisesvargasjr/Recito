@@ -21,11 +21,20 @@ struct ReaderStage: View {
     /// Reports the plan kind so the container can drop the bottom-bar transport.
     let onLayoutKind: (ReaderLayoutPlan.Kind) -> Void
 
+    @EnvironmentObject private var settings: DisplaySettings
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.uiTestDiagnostics) private var uiTestDiagnostics
 
     @State private var stableInsets: EdgeInsets?
     @State private var measuredSize: CGSize = .zero
+    @State private var resizedAt = Date.distantPast
+
+    private static let resizeSettleTime: TimeInterval = 0.6
+
+    private struct Measurement: Equatable {
+        let size: CGSize
+        let insets: EdgeInsets
+    }
 
     var body: some View {
         // The outer reader respects the safe area only to report its insets
@@ -58,8 +67,9 @@ struct ReaderStage: View {
             transport: { transportPanel(in: $0) }
         )
         .onAppear { trackInsets(safeInsets, size: geo.size); onLayoutKind(plan.kind) }
-        .onChange(of: safeInsets) { trackInsets($0, size: geo.size) }
-        .onChange(of: geo.size) { trackInsets(safeInsets, size: $0) }
+        // One value, because a handler for either alone sees the other from
+        // before the change, and would put the old insets back.
+        .onChange(of: Measurement(size: geo.size, insets: safeInsets)) { trackInsets($0.insets, size: $0.size) }
         .onChange(of: plan.kind) { onLayoutKind($0) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(AXID.Reader.root)
@@ -88,10 +98,13 @@ struct ReaderStage: View {
     @ViewBuilder
     private var versePane: some View {
         if let citation = vm.presentedCitation {
-            VersePaneView(
+            PassagePane(
                 citation: citation,
                 url: ScriptureLinkResolver.paneURL(for: citation, linker: JWLibraryLinker()),
-                onDone: { vm.closeVerse() }
+                prefersText: settings.scriptureDestination == .bibleText,
+                // Read aloud from a stand, so never smaller than the script gets.
+                smallestType: Typography.readingMinSize,
+                onClose: { vm.closeVerse() }
             )
         }
     }
@@ -118,8 +131,14 @@ struct ReaderStage: View {
     /// Keep the per-edge maximum while the size is unchanged, so bars hiding
     /// (which shrinks the insets) never shifts the column or overlays.
     private func trackInsets(_ current: EdgeInsets, size: CGSize) {
-        let sizeChanged = size != measuredSize
-        measuredSize = size
+        if size != measuredSize {
+            measuredSize = size
+            resizedAt = Date()
+        }
+        // Turning or unfolding delivers the new size and the new insets in
+        // separate passes. Until both are in, take the insets as they come, or
+        // the old layout's side toolbar would keep its room for good.
+        let sizeChanged = Date().timeIntervalSince(resizedAt) < Self.resizeSettleTime
         stableInsets = LayoutMetrics.stableInsets(current: current, previous: stableInsets,
                                                   sizeChanged: sizeChanged)
     }

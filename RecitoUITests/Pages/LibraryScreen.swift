@@ -10,8 +10,8 @@ struct LibraryScreen {
 
     var root: XCUIElement { app.element(AXID.Library.root) }
     var grid: XCUIElement { app.element(AXID.Library.grid) }
-    var importTile: XCUIElement { app.buttons[AXID.Library.importTile] }
-    var importButton: XCUIElement { app.buttons[AXID.Library.importButton] }
+    var listenDoor: XCUIElement { app.buttons[AXID.Listening.open] }
+    var speakDoor: XCUIElement { app.buttons[AXID.Library.speakButton] }
     var settingsButton: XCUIElement { app.buttons[AXID.Library.settingsButton] }
     var searchField: XCUIElement { app.searchFields.firstMatch }
     var emptyState: XCUIElement { app.element(AXID.Library.emptyState) }
@@ -56,8 +56,10 @@ struct LibraryScreen {
     }
 
     func openImport() -> ImportSheetScreen {
-        let button = ControlLookup.find(in: app, id: AXID.Library.importButton, label: "Import")
-        button.tap()
+        speakDoor.tap()
+        let item = app.buttons["Import or Paste"].firstMatch
+        _ = item.waitForExistence(timeout: 5)
+        item.tap()
         return ImportSheetScreen(app: app)
     }
 

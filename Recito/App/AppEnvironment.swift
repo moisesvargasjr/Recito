@@ -34,6 +34,30 @@ enum AppEnvironment {
         return (TalkStore.live(), DisplaySettings(), deps)
     }
 
+    /// Call after `make`, which applies `-reset`.
+    static func bibleLibrary(for config: LaunchConfiguration, storageRoot: URL = defaultStorageRoot) -> BibleLibrary {
+        #if DEBUG
+        if config.isUITest {
+            let library = BibleLibrary(directory: storageRoot)
+            if let path = config.biblePath {
+                Task { try? await library.install(from: URL(fileURLWithPath: path)) }
+            }
+            return library
+        }
+        #endif
+        return BibleLibrary()
+    }
+
+    /// Call after `make`, which applies `-reset`.
+    static func heardTalkStore(for config: LaunchConfiguration, storageRoot: URL = defaultStorageRoot) -> HeardTalkStore {
+        #if DEBUG
+        if config.isUITest {
+            return HeardTalkStore(directory: storageRoot.appendingPathComponent("heard", isDirectory: true))
+        }
+        #endif
+        return HeardTalkStore()
+    }
+
     /// Reader collaborators for this launch: live clocks, with the speech source
     /// and chrome delay chosen by the configuration.
     static func dependencies(for config: LaunchConfiguration) -> ReaderDependencies {

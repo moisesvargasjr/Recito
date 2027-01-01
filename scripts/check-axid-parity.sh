@@ -11,6 +11,8 @@ APP_FILES=(
   "$ROOT/Recito/App/AccessibilityID.swift"
   "$ROOT/Recito/Views/Reader/ReaderAXID.swift"
   "$ROOT/Recito/Views/VersePane/VersePaneAXID.swift"
+  "$ROOT/Recito/Views/Listening/ListeningAXID.swift"
+  "$ROOT/Recito/Views/Bible/BibleAXID.swift"
   "$ROOT/Recito/Views/Library/LibraryAccessibilityIDs.swift"
   "$ROOT/Recito/Views/Sheets/SheetAccessibilityIDs.swift"
 )

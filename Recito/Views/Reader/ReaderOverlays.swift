@@ -4,7 +4,8 @@
 //
 //  In-content overlays shared by both readers: the pace bar (top), and at the
 //  bottom the listening indicator, the scripture-hold note, the Resume pill
-//  and the cue chip (bottom-trailing). Positions come from the region's
+//  and the cue chip (bottom-trailing), each on a backdrop that keeps the
+//  script from running underneath. Positions come from the region's
 //  stable safe-area insets, so hiding the bars never moves them.
 //
 
@@ -12,43 +13,148 @@ import SwiftUI
 
 struct ReaderOverlays: View {
     @ObservedObject var vm: ReaderViewModel
-    let insets: EdgeInsets
+    let viewport: ReaderViewport
     /// False in tabletop, where the transport panel shows pace and cue.
     let showsPaceAndCue: Bool
     let onOpenScripture: (ScriptureCitation) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
 
+    /// Wide enough for the pills and the cue chip to share a row.
+    private static let singleRowMinWidth: CGFloat = 620
+    private static let fadeHeight: CGFloat = 28
+    /// Bottom insets taller than this hold the play controls.
+    private static let barMinInset: CGFloat = 60
+    /// From the top of that inset to the bottom edge of the controls.
+    private static let barDepth: CGFloat = 55
+    /// Kept clear in the middle for the controls.
+    private static let barWidth: CGFloat = 190
+
+    private var insets: EdgeInsets { viewport.insets }
+
     var body: some View {
         VStack(spacing: 0) {
-            if showsPaceAndCue {
-                PaceBarView(pace: vm.pace)
-                    .padding(.top, insets.top)
-                    .padding(.leading, insets.leading)
-                    .padding(.trailing, insets.trailing)
-            }
+            top
             Spacer(minLength: 0)
-            bottomStack
-                .padding(.leading, insets.leading + Spacing.lg)
-                .padding(.trailing, insets.trailing + Spacing.lg)
-                .padding(.bottom, insets.bottom + Spacing.lg)
+            if showsBottom {
+                bottom
+            } else if !showsPaceAndCue {
+                fade(toward: .bottom) // the script ends at the hinge
+            }
         }
     }
 
-    private var bottomStack: some View {
-        VStack(alignment: .trailing, spacing: Spacing.sm) {
-            VStack(spacing: Spacing.sm) {
-                if vm.voiceFollowActive { ListeningIndicator(level: vm.audioLevel) }
-                if showsHoldNote { holdNote }
-                // In tabletop the transport panel carries Resume instead.
-                if vm.showsResume && showsPaceAndCue { resumePill }
+    // MARK: - Edges
+
+    // The script scrolls under both edges. Each has a solid backdrop with a
+    // soft edge, so words never show through or around the controls. The
+    // backdrops ignore touches: tapping there still toggles the bars.
+
+    private var top: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: insets.top)
+            if showsPaceAndCue {
+                PaceBarView(pace: vm.pace)
+                    .padding(.leading, insets.leading)
+                    .padding(.trailing, insets.trailing)
             }
+        }
+        .background(Theme.bg.allowsHitTesting(false))
+        .overlay(alignment: .bottom) { fade(toward: .top).offset(y: Self.fadeHeight) }
+    }
+
+    private var bottom: some View {
+        bottomStack
+            .padding(.leading, insets.leading + Spacing.lg)
+            .padding(.trailing, insets.trailing + Spacing.lg)
+            .padding(.top, hasBottomItems && !sharesBarRow ? Spacing.sm : 0)
+            .frame(minHeight: sharesBarRow ? insets.bottom : 0, alignment: .bottom)
+            .padding(.bottom, bottomPadding)
             .frame(maxWidth: .infinity)
-            if showsPaceAndCue, let citation = vm.upcomingCitation {
-                CueChip(citation: citation, forceExpanded: vm.cueShouldExpand) {
-                    onOpenScripture(citation)
+            .background(Theme.bg.allowsHitTesting(false))
+            .overlay(alignment: .top) { fade(toward: .bottom).offset(y: -Self.fadeHeight) }
+            .transition(.opacity)
+    }
+
+    /// Solid at the `edge` side, clear at the other.
+    private func fade(toward edge: UnitPoint) -> some View {
+        LinearGradient(
+            colors: [Theme.bg, Theme.bg.opacity(0)],
+            startPoint: edge, endPoint: edge == .top ? .bottom : .top
+        )
+        .frame(height: Self.fadeHeight)
+        .allowsHitTesting(false)
+    }
+
+    /// With the bars hidden and nothing to show, the script gets the room.
+    private var showsBottom: Bool { hasBottomItems || (vm.chromeVisible && showsPaceAndCue) }
+    private var hasBottomItems: Bool { hasPills || cue != nil }
+
+    private var isWide: Bool {
+        viewport.size.width - insets.leading - insets.trailing >= Self.singleRowMinWidth
+    }
+
+    /// With width to spare, the pills and chip sit either side of the play
+    /// controls instead of taking another row from the script.
+    private var sharesBarRow: Bool { isWide && insets.bottom > Self.barMinInset }
+
+    private var bottomPadding: CGFloat {
+        if sharesBarRow { return insets.bottom - Self.barDepth }
+        return insets.bottom + (hasBottomItems ? Spacing.lg : 0)
+    }
+
+    // MARK: - Bottom items
+
+    private var hasPills: Bool {
+        vm.voiceFollowActive || showsHoldNote || (vm.showsResume && showsPaceAndCue)
+    }
+
+    /// The next scripture, unless it's the one already open.
+    private var cue: ScriptureCitation? {
+        guard showsPaceAndCue, let next = vm.upcomingCitation, next.id != vm.presentedCitation?.id else { return nil }
+        return next
+    }
+
+    @ViewBuilder private var bottomStack: some View {
+        if sharesBarRow {
+            HStack(spacing: 0) {
+                HStack(spacing: Spacing.sm) { pills }.frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear.frame(width: Self.barWidth, height: 1)
+                cueChip.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        } else if isWide {
+            ZStack {
+                pillStack
+                HStack {
+                    Spacer(minLength: 0)
+                    cueChip
                 }
             }
+        } else {
+            VStack(alignment: .trailing, spacing: Spacing.sm) {
+                if hasPills { pillStack }
+                HStack {
+                    Spacer(minLength: 0)
+                    cueChip
+                }
+            }
+        }
+    }
+
+    private var pillStack: some View {
+        VStack(spacing: Spacing.sm) { pills }.frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private var pills: some View {
+        if vm.voiceFollowActive { ListeningIndicator(level: vm.audioLevel) }
+        if showsHoldNote { holdNote }
+        // In tabletop the transport panel carries Resume instead.
+        if vm.showsResume && showsPaceAndCue { resumePill }
+    }
+
+    @ViewBuilder private var cueChip: some View {
+        if let cue {
+            CueChip(citation: cue, forceExpanded: vm.cueShouldExpand) { onOpenScripture(cue) }
         }
     }
 
@@ -58,6 +164,7 @@ struct ReaderOverlays: View {
 
     private var holdNote: some View {
         Label("Reading scripture — tap play to continue", systemImage: "book")
+            .fixedSize(horizontal: false, vertical: true)
             .font(.footnote.weight(.semibold))
             .foregroundStyle(Theme.accent)
             .padding(.horizontal, Spacing.md)

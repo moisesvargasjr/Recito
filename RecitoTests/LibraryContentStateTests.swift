@@ -3,9 +3,9 @@ import Testing
 
 @MainActor
 struct LibraryContentStateTests {
-    @Test func showsGridWhenAnythingIsVisible() {
-        #expect(LibraryContentState.resolve(displayCount: 3, totalCount: 3, searchText: "") == .grid)
-        #expect(LibraryContentState.resolve(displayCount: 1, totalCount: 5, searchText: "rom") == .grid)
+    @Test func showsListWhenAnythingIsVisible() {
+        #expect(LibraryContentState.resolve(displayCount: 3, totalCount: 3, searchText: "") == .list)
+        #expect(LibraryContentState.resolve(displayCount: 1, totalCount: 5, searchText: "rom") == .list)
     }
 
     @Test func emptyLibrary() {
@@ -22,5 +22,9 @@ struct LibraryContentStateTests {
             == .noResults(query: "faith"))
         #expect(LibraryContentState.resolve(displayCount: 0, totalCount: 0, searchText: "x")
             == .noResults(query: "x"))
+    }
+
+    @Test func filteredToHeardWithNothingHeard() {
+        #expect(LibraryContentState.resolve(displayCount: 0, totalCount: 4, searchText: "", filter: .heard) == .nothingHeard)
     }
 }

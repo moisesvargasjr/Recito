@@ -12,6 +12,8 @@ import UIKit
 struct RecitoApp: App {
     @StateObject private var store: TalkStore
     @StateObject private var settings: DisplaySettings
+    @StateObject private var bible: BibleLibrary
+    @StateObject private var heard: HeardTalkStore
     private let readerDependencies: ReaderDependencies
     private let config: LaunchConfiguration
 
@@ -23,8 +25,11 @@ struct RecitoApp: App {
         let (store, settings, deps) = AppEnvironment.make(config)
         _store = StateObject(wrappedValue: store)
         _settings = StateObject(wrappedValue: settings)
+        _bible = StateObject(wrappedValue: AppEnvironment.bibleLibrary(for: config))
+        _heard = StateObject(wrappedValue: AppEnvironment.heardTalkStore(for: config))
         readerDependencies = deps
         self.config = config
+        ListeningActivityController.shared.removeLeftovers()
         if config.disableAnimations {
             UIView.setAnimationsEnabled(false)
         }
@@ -35,6 +40,8 @@ struct RecitoApp: App {
             RootView()
                 .environmentObject(store)
                 .environmentObject(settings)
+                .environmentObject(bible)
+                .environmentObject(heard)
                 .environment(\.readerDependencies, readerDependencies)
                 .environment(\.uiTestDiagnostics, config.isUITest)
                 .environment(\.openTalkID, config.openTalkID)

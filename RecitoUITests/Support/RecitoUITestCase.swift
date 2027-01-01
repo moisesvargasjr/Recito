@@ -39,6 +39,8 @@ enum UITestFixtureID {
 
 class RecitoUITestCase: XCTestCase {
     var app: XCUIApplication!
+    /// A Bible file for `launch` to install.
+    var bibleFile: String?
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -70,6 +72,7 @@ class RecitoUITestCase: XCTestCase {
         args += extra
         let application = XCUIApplication()
         application.launchArguments = args
+        application.launchEnvironment["RECITO_BIBLE_EPUB"] = bibleFile
         application.launch()
         app = application
         return application

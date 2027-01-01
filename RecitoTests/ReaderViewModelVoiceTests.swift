@@ -247,4 +247,19 @@ struct ReaderViewModelVoiceTests {
         #expect(!h.vm.voiceFollowActive)
         #expect(h.vm.followMode == .autoScroll)
     }
+
+    @Test func theMicrophoneIsOffWhileAwayAndBackOnReturn() async {
+        let h = ReaderHarness()
+        await h.vm.startVoiceFollow(localeIdentifier: "en-US")
+        h.vm.sceneEnteredBackground()
+        #expect(!h.vm.voiceFollowActive)
+        #expect(h.vm.clockRunning, "the talk goes on")
+        await h.vm.resumeVoiceAfterReturn()
+        #expect(h.vm.voiceFollowActive)
+
+        h.vm.pauseVoice()
+        h.vm.sceneEnteredBackground()
+        await h.vm.resumeVoiceAfterReturn()
+        #expect(!h.vm.voiceFollowActive, "paused by hand stays paused")
+    }
 }

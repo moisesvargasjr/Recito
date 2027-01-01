@@ -55,7 +55,7 @@ extension ReaderViewModel {
         linker: ScriptureLinker = JWLibraryLinker()
     ) -> ScriptureAction {
         switch destination {
-        case .inApp:
+        case .inApp, .bibleText:
             openVerse(citation)
             return .pane
         case .jwLibrary:
@@ -84,6 +84,7 @@ extension ReaderViewModel {
     /// The app went to the background; if a scripture hand-off is pending,
     /// the next `.active` is the real return.
     func sceneEnteredBackground() {
+        suspendVoice()
         guard verseState.awaitingReturn else { return }
         var next = verseState
         next.leftApp = true
